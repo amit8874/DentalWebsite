@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, X, Copy, Check, ArrowRight, Gift, Tag } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
+import { normalizeNavHref } from '../utils/routing';
 
-function useOfferAction(onBookOffer) {
+function useOfferAction(onBookOffer, onNavigate) {
   const { siteConfig } = useSiteData();
   const waNum = siteConfig?.floatingWhatsApp?.whatsappNumber || '919208430808';
 
@@ -17,10 +18,14 @@ function useOfferAction(onBookOffer) {
       return;
     }
     if (offer.ctaAction === 'url' && offer.ctaUrl) {
-      if (offer.ctaUrl.startsWith('#')) {
-        window.location.hash = offer.ctaUrl;
+      const target = normalizeNavHref(offer.ctaUrl);
+      if (target.startsWith('http://') || target.startsWith('https://')) {
+        window.open(target, '_blank', 'noopener,noreferrer');
+      } else if (onNavigate) {
+        onNavigate(target);
       } else {
-        window.open(offer.ctaUrl, '_blank', 'noopener,noreferrer');
+        window.history.pushState(null, '', target);
+        window.dispatchEvent(new PopStateEvent('popstate'));
       }
       return;
     }
@@ -35,17 +40,17 @@ function useOfferAction(onBookOffer) {
     );
     if (onBookOffer) {
       onBookOffer(offer);
-    } else {
-      window.location.hash = '#booking';
+    } else if (onNavigate) {
+      onNavigate('#booking');
     }
   };
 }
 
-export function OfferTopBar({ onBookOffer }) {
+export function OfferTopBar({ onBookOffer, onNavigate }) {
   const { getOffersForPlacement } = useSiteData();
   const [dismissed, setDismissed] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const handleAction = useOfferAction(onBookOffer);
+  const handleAction = useOfferAction(onBookOffer, onNavigate);
 
   const topOffers = getOffersForPlacement('top-bar');
   if (dismissed || topOffers.length === 0) return null;
@@ -107,11 +112,11 @@ export function OfferTopBar({ onBookOffer }) {
   );
 }
 
-export function OfferPopupModal({ onBookOffer }) {
+export function OfferPopupModal({ onBookOffer, onNavigate }) {
   const { getOffersForPlacement } = useSiteData();
   const [isOpen, setIsOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const handleAction = useOfferAction(onBookOffer);
+  const handleAction = useOfferAction(onBookOffer, onNavigate);
 
   const popupOffers = getOffersForPlacement('popup');
   const offer = popupOffers[0];
@@ -204,10 +209,10 @@ export function OfferPopupModal({ onBookOffer }) {
   );
 }
 
-export function OfferPlacementBanners({ placement, onBookOffer }) {
+export function OfferPlacementBanners({ placement, onBookOffer, onNavigate }) {
   const { getOffersForPlacement } = useSiteData();
   const [copiedId, setCopiedId] = useState(null);
-  const handleAction = useOfferAction(onBookOffer);
+  const handleAction = useOfferAction(onBookOffer, onNavigate);
 
   const items = getOffersForPlacement(placement);
   if (items.length === 0) return null;

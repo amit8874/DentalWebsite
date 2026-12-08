@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Phone, Calendar, Menu, X, ChevronDown } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
+import { normalizeNavHref } from '../utils/routing';
 
 export default function Header({ onNavigateHome, onSelectService, activePage = 'home' }) {
   const { siteConfig, servicesNavList } = useSiteData();
@@ -31,9 +32,10 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
     if (onSelectService) {
       onSelectService(serviceId);
     } else if (onNavigateHome) {
-      onNavigateHome(`#/treatment/${serviceId}`);
+      onNavigateHome(`/treatment/${serviceId}`);
     } else {
-      window.location.hash = `#/treatment/${serviceId}`;
+      window.history.pushState(null, '', `/treatment/${serviceId}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
   };
 
@@ -60,14 +62,19 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
   }, []);
 
   const navLinks = (headerCfg.navLinks || [
-    { name: 'Home', href: '#home', page: 'home', visible: true },
-    { name: 'About Dr. Aditi', href: '#/about', page: 'about', visible: true },
-    { name: 'Services', href: '#/services', page: 'services', visible: true },
-    { name: 'Gallery', href: '#/gallery', page: 'gallery', visible: true },
-    { name: 'Testimonials', href: '#/testimonials', page: 'testimonials', visible: true },
-    { name: 'Blog', href: '#/blog', page: 'blog', visible: true },
-    { name: 'Contact', href: '#/contact', page: 'contact', visible: true }
-  ]).filter((l) => l.visible !== false);
+    { name: 'Home', href: '/', page: 'home', visible: true },
+    { name: 'About Dr. Aditi', href: '/about', page: 'about', visible: true },
+    { name: 'Services', href: '/services', page: 'services', visible: true },
+    { name: 'Gallery', href: '/gallery', page: 'gallery', visible: true },
+    { name: 'Testimonials', href: '/testimonials', page: 'testimonials', visible: true },
+    { name: 'Blog', href: '/blog', page: 'blog', visible: true },
+    { name: 'Contact', href: '/contact', page: 'contact', visible: true }
+  ])
+    .filter((l) => l.visible !== false)
+    .map((l) => ({
+      ...l,
+      href: normalizeNavHref(l.href || (l.page === 'home' ? '/' : `/${l.page || ''}`))
+    }));
 
   const handleNavClick = (e, link) => {
     e.preventDefault();
@@ -104,7 +111,7 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
             <Menu size={24} />
           </button>
 
-          <a href="#home" onClick={(e) => handleNavClick(e, { href: '#home' })} className="logo-area">
+          <a href="/" onClick={(e) => handleNavClick(e, { href: '/' })} className="logo-area">
             <img src={logoSrc} alt={clinicTitle} className="header-logo" />
             <div className="logo-text">
               <span className="logo-title">{clinicTitle}</span>
@@ -141,7 +148,7 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
                       <div className="services-dropdown-header">
                         <span className="dropdown-header-title">Our Dental Services</span>
                         <a
-                          href="#/services"
+                          href="/services"
                           onClick={(e) => handleNavClick(e, link)}
                           className="dropdown-all-link"
                         >
@@ -153,7 +160,7 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
                         {servicesNavList.map((srv) => (
                           <a
                             key={srv.id}
-                            href={`#/treatment/${srv.id}`}
+                            href={`/treatment/${srv.id}`}
                             onClick={(e) => handleServiceSelect(e, srv.id)}
                             className="dropdown-service-item"
                           >
@@ -167,6 +174,7 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
                 );
               }
 
+              const isBlogLink = link.page === 'blog' || link.href === '/blog';
               const isActive =
                 activePage === link.page || (link.page === 'home' && (!activePage || activePage === 'home'));
               return (
@@ -175,11 +183,11 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link)}
                   className={`nav-link ${isActive ? 'active' : ''} ${
-                    link.href === '#/blog' ? 'nav-link-blog' : ''
+                    isBlogLink ? 'nav-link-blog' : ''
                   }`}
                 >
                   <span>{link.name}</span>
-                  {link.href === '#/blog' && (
+                  {isBlogLink && (
                     <span className="blog-nav-pill-dot" title="Clinical Cases & Guides" />
                   )}
                 </a>
@@ -267,7 +275,7 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
                               {servicesNavList.map((srv) => (
                                 <a
                                   key={srv.id}
-                                  href={`#/treatment/${srv.id}`}
+                                  href={`/treatment/${srv.id}`}
                                   onClick={(e) => handleServiceSelect(e, srv.id)}
                                   className="mobile-service-item-link"
                                 >
@@ -281,6 +289,7 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
                       );
                     }
 
+                    const isBlogLink = link.page === 'blog' || link.href === '/blog';
                     const isActive =
                       activePage === link.page ||
                       (link.page === 'home' && (!activePage || activePage === 'home'));
@@ -290,11 +299,11 @@ export default function Header({ onNavigateHome, onSelectService, activePage = '
                         href={link.href}
                         onClick={(e) => handleNavClick(e, link)}
                         className={`mobile-nav-link ${isActive ? 'active' : ''} ${
-                          link.href === '#/blog' ? 'mobile-nav-link-blog' : ''
+                          isBlogLink ? 'mobile-nav-link-blog' : ''
                         }`}
                       >
                         <span>{link.name}</span>
-                        {link.href === '#/blog' && (
+                        {isBlogLink && (
                           <span className="mobile-blog-badge">Cases & Insights</span>
                         )}
                       </a>

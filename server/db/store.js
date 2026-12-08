@@ -23,6 +23,7 @@ import {
   defaultTestimonials,
   getDefaultAdminCredentials
 } from '../seed/seedData.js';
+import { normalizeNavHref } from '../../src/utils/routing.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -148,13 +149,27 @@ export async function updateAdminPassword(email, passwordHash) {
   return db.adminUsers[idx];
 }
 
+function normalizeSiteConfig(cfg) {
+  if (!cfg?.header?.navLinks || !Array.isArray(cfg.header.navLinks)) return cfg;
+  return {
+    ...cfg,
+    header: {
+      ...cfg.header,
+      navLinks: cfg.header.navLinks.map((link) => ({
+        ...link,
+        href: normalizeNavHref(link.href || (link.page === 'home' ? '/' : `/${link.page || ''}`))
+      }))
+    }
+  };
+}
+
 export async function getSiteConfig() {
   if (mongoConnected) {
     const doc = await SiteConfig.findOne({ key: 'main' }).lean();
-    return doc || defaultSiteConfig;
+    return normalizeSiteConfig(doc || defaultSiteConfig);
   }
   const db = readLocalDb();
-  return db.siteConfig || defaultSiteConfig;
+  return normalizeSiteConfig(db.siteConfig || defaultSiteConfig);
 }
 
 export async function updateSiteConfig(partialOrFull) {

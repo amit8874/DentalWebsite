@@ -4,7 +4,7 @@ import { useSiteData } from '../context/SiteDataContext';
 import { api } from '../utils/api';
 import { saveLastBooking } from '../utils/bookingStorage';
 
-export default function BookingForm({ sourcePage = 'website' }) {
+export default function BookingForm({ sourcePage = 'website', onSuccess }) {
   const { siteConfig, treatments } = useSiteData();
   const bookingCfg = siteConfig?.bookingSettings || {};
 
@@ -130,8 +130,13 @@ export default function BookingForm({ sourcePage = 'website' }) {
       });
 
       handleReset();
-      window.location.hash = '#/thank-you';
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        window.history.pushState(null, '', '/thank-you');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
     } catch (err) {
       setSubmitError(err.message || 'Could not submit request. Please try again or call us.');
     } finally {

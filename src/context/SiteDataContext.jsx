@@ -7,8 +7,23 @@ import {
   defaultTreatments,
   defaultTestimonials
 } from '../data/defaultSiteConfig';
+import { normalizeNavHref } from '../utils/routing';
 
 const SiteDataContext = createContext(null);
+
+function normalizeConfigNavLinks(cfg) {
+  if (!cfg?.header?.navLinks || !Array.isArray(cfg.header.navLinks)) return cfg;
+  return {
+    ...cfg,
+    header: {
+      ...cfg.header,
+      navLinks: cfg.header.navLinks.map((link) => ({
+        ...link,
+        href: normalizeNavHref(link.href || (link.page === 'home' ? '/' : `/${link.page || ''}`))
+      }))
+    }
+  };
+}
 
 export function SiteDataProvider({ children }) {
   const [siteConfig, setSiteConfig] = useState(defaultSiteConfig);
@@ -23,7 +38,9 @@ export function SiteDataProvider({ children }) {
   const refreshSiteData = useCallback(async () => {
     try {
       const data = await api.getPublicBootstrap();
-      if (data.siteConfig) setSiteConfig((prev) => ({ ...prev, ...data.siteConfig }));
+      if (data.siteConfig) {
+        setSiteConfig((prev) => normalizeConfigNavLinks({ ...prev, ...data.siteConfig }));
+      }
       if (Array.isArray(data.blogs)) setBlogs(data.blogs);
       if (Array.isArray(data.treatments) && data.treatments.length > 0) {
         setTreatments(data.treatments);
@@ -45,19 +62,6 @@ export function SiteDataProvider({ children }) {
   useEffect(() => {
     refreshSiteData();
   }, [refreshSiteData]);
-
-  // Update SEO document title & meta description live
-  useEffect(() => {
-    if (siteConfig?.seo?.siteTitle) {
-      document.title = siteConfig.seo.siteTitle;
-    }
-    if (siteConfig?.seo?.metaDescription) {
-      const metaEl = document.querySelector('meta[name="description"]');
-      if (metaEl) {
-        metaEl.setAttribute('content', siteConfig.seo.metaDescription);
-      }
-    }
-  }, [siteConfig]);
 
   const treatmentsMap = useMemo(() => {
     const map = {};

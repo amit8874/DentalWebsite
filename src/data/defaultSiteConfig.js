@@ -11,13 +11,13 @@ export const defaultSiteConfig = {
     emergencyLabel: 'Emergency Consultation',
     bookBtnText: 'Book Now',
     navLinks: [
-      { name: 'Home', href: '#home', page: 'home', visible: true },
-      { name: 'About Dr. Aditi', href: '#/about', page: 'about', visible: true },
-      { name: 'Services', href: '#/services', page: 'services', visible: true },
-      { name: 'Gallery', href: '#/gallery', page: 'gallery', visible: true },
-      { name: 'Testimonials', href: '#/testimonials', page: 'testimonials', visible: true },
-      { name: 'Blog', href: '#/blog', page: 'blog', visible: true },
-      { name: 'Contact', href: '#/contact', page: 'contact', visible: true }
+      { name: 'Home', href: '/', page: 'home', visible: true },
+      { name: 'About Dr. Aditi', href: '/about', page: 'about', visible: true },
+      { name: 'Services', href: '/services', page: 'services', visible: true },
+      { name: 'Gallery', href: '/gallery', page: 'gallery', visible: true },
+      { name: 'Testimonials', href: '/testimonials', page: 'testimonials', visible: true },
+      { name: 'Blog', href: '/blog', page: 'blog', visible: true },
+      { name: 'Contact', href: '/contact', page: 'contact', visible: true }
     ]
   },
   footer: {

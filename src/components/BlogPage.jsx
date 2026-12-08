@@ -16,7 +16,7 @@ import BlogModal from './BlogModal';
 import { OfferPlacementBanners } from './OfferSlots';
 import CustomSectionsRenderer from './CustomSectionsRenderer';
 
-export default function BlogPage({ onBack, onBookAppointment }) {
+export default function BlogPage({ onBack, onBookAppointment, activeBlogId = null, onSelectBlog }) {
   const { blogs, siteConfig } = useSiteData();
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedBlog, setSelectedBlog] = useState(null);
@@ -28,12 +28,34 @@ export default function BlogPage({ onBack, onBookAppointment }) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
+  useEffect(() => {
+    if (!activeBlogId) {
+      setIsModalOpen(false);
+      return;
+    }
+    const match = blogs.find(
+      (b) => b.status !== 'draft' && (b.id === activeBlogId || b._id === activeBlogId)
+    );
+    if (match) {
+      setSelectedBlog(match);
+      setIsModalOpen(true);
+    }
+  }, [activeBlogId, blogs]);
+
   const handleOpenBlog = (blog) => {
     setSelectedBlog(blog);
     setIsModalOpen(true);
+    if (onSelectBlog) {
+      onSelectBlog(blog.id || blog._id);
+    }
   };
 
-  const handleCloseModal = () => setIsModalOpen(false);
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    if (onSelectBlog) {
+      onSelectBlog(null);
+    }
+  };
 
   const publishedBlogs = blogs.filter((b) => b.status !== 'draft');
   const filteredBlogs = publishedBlogs.filter((blog) => {

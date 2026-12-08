@@ -83,32 +83,32 @@ export default function Footer({ onNavigate }) {
         <div className="footer-links-column">
           <h4 className="footer-col-title">Quick Links</h4>
           <nav className="footer-nav">
-            <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="footer-link">
+            <a href="/" onClick={(e) => handleNavClick(e, '/')} className="footer-link">
               Home
             </a>
-            <a href="#/about" onClick={(e) => handleNavClick(e, '#/about')} className="footer-link">
+            <a href="/about" onClick={(e) => handleNavClick(e, '/about')} className="footer-link">
               About Dr. Aditi
             </a>
-            <a href="#/services" onClick={(e) => handleNavClick(e, '#/services')} className="footer-link">
+            <a href="/services" onClick={(e) => handleNavClick(e, '/services')} className="footer-link">
               Services
             </a>
-            <a href="#/gallery" onClick={(e) => handleNavClick(e, '#/gallery')} className="footer-link">
+            <a href="/gallery" onClick={(e) => handleNavClick(e, '/gallery')} className="footer-link">
               Clinic Gallery
             </a>
             <a
-              href="#/testimonials"
-              onClick={(e) => handleNavClick(e, '#/testimonials')}
+              href="/testimonials"
+              onClick={(e) => handleNavClick(e, '/testimonials')}
               className="footer-link"
             >
               Testimonials
             </a>
-            <a href="#/blog" onClick={(e) => handleNavClick(e, '#/blog')} className="footer-link">
+            <a href="/blog" onClick={(e) => handleNavClick(e, '/blog')} className="footer-link">
               Dental Blog & Cases
             </a>
-            <a href="#/contact" onClick={(e) => handleNavClick(e, '#/contact')} className="footer-link">
+            <a href="/contact" onClick={(e) => handleNavClick(e, '/contact')} className="footer-link">
               Contact & Location
             </a>
-            <a href="#booking" onClick={(e) => handleNavClick(e, '#booking')} className="footer-link">
+            <a href="/#booking" onClick={(e) => handleNavClick(e, '#booking')} className="footer-link">
               Book Appointment
             </a>
           </nav>
@@ -151,8 +151,8 @@ export default function Footer({ onNavigate }) {
               {footerCfg.devCredit || 'Premium Dental Care & Maxillofacial Rehabilitation.'}
             </p>
             <a
-              href="#/admin"
-              onClick={(e) => handleNavClick(e, '#/admin')}
+              href="/admin"
+              onClick={(e) => handleNavClick(e, '/admin')}
               className="footer-admin-link"
               title="Doctor Admin Panel"
             >

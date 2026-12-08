@@ -3,7 +3,7 @@ import { ChevronRight, ArrowLeft, Phone, Calendar, Sparkles, HeartPulse } from '
 import { useSiteData } from '../context/SiteDataContext';
 import { OfferPlacementBanners } from './OfferSlots';
 
-export default function ServiceDetailPage({ serviceId, onSelectService, onBack, onBookService }) {
+export default function ServiceDetailPage({ serviceId, onSelectService, onBack, onBackHome, onBookService }) {
   const { treatmentsMap, servicesNavList, siteConfig } = useSiteData();
   const contact = siteConfig?.contactSettings || {};
   const treatment =
@@ -19,7 +19,10 @@ export default function ServiceDetailPage({ serviceId, onSelectService, onBack, 
 
   const handleSelectServiceClick = (srvId) => {
     if (onSelectService) onSelectService(srvId);
-    else window.location.hash = `#/treatment/${srvId}`;
+    else {
+      window.history.pushState(null, '', `/treatment/${srvId}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -54,7 +57,7 @@ export default function ServiceDetailPage({ serviceId, onSelectService, onBack, 
       <div className="treatment-breadcrumb-bar">
         <div className="container breadcrumb-container">
           <div className="breadcrumb-path">
-            <button onClick={onBack} className="breadcrumb-link" type="button">
+            <button onClick={onBackHome || onBack} className="breadcrumb-link" type="button">
               Home
             </button>
             <ChevronRight size={14} className="breadcrumb-separator" />

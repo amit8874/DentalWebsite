@@ -272,7 +272,7 @@ export default function CustomSectionsManager({
               >
                 <option value="booking">Scroll / Go to Appointment Booking</option>
                 <option value="whatsapp">Open WhatsApp Chat</option>
-                <option value="url">Custom Link / Hash Route</option>
+                <option value="url">Custom Link / Page Route</option>
               </select>
             </div>
             <div className="adm-field">

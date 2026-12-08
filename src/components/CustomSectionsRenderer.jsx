@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
+import { normalizeNavHref } from '../utils/routing';
 
 export default function CustomSectionsRenderer({ targetPage, positionSlot, onNavigateHome }) {
   const { getCustomSectionsFor, siteConfig } = useSiteData();
@@ -17,11 +18,14 @@ export default function CustomSectionsRenderer({ targetPage, positionSlot, onNav
       return;
     }
     if (sec.ctaAction === 'url' && sec.ctaUrl) {
-      if (sec.ctaUrl.startsWith('#')) {
-        if (onNavigateHome) onNavigateHome(sec.ctaUrl);
-        else window.location.hash = sec.ctaUrl;
+      const target = normalizeNavHref(sec.ctaUrl);
+      if (target.startsWith('http://') || target.startsWith('https://')) {
+        window.open(target, '_blank', 'noopener,noreferrer');
+      } else if (onNavigateHome) {
+        onNavigateHome(target);
       } else {
-        window.open(sec.ctaUrl, '_blank', 'noopener,noreferrer');
+        window.history.pushState(null, '', target);
+        window.dispatchEvent(new PopStateEvent('popstate'));
       }
       return;
     }
@@ -31,7 +35,10 @@ export default function CustomSectionsRenderer({ targetPage, positionSlot, onNav
       })
     );
     if (onNavigateHome) onNavigateHome('#booking');
-    else window.location.hash = '#booking';
+    else {
+      window.history.pushState(null, '', '/#booking');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
   };
 
   return (

@@ -242,7 +242,7 @@ export default function OffersManager({
               <input
                 type="text"
                 className="adm-input"
-                placeholder="#/treatment/teeth-whitening"
+                placeholder="/treatment/teeth-whitening"
                 value={editing.ctaUrl || ''}
                 onChange={(e) => setEditing({ ...editing, ctaUrl: e.target.value })}
               />

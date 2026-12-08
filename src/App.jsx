@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Services from './components/Services';
@@ -20,152 +20,190 @@ import ThankYouPage from './components/ThankYouPage';
 import { OfferTopBar, OfferPopupModal, OfferPlacementBanners } from './components/OfferSlots';
 import CustomSectionsRenderer from './components/CustomSectionsRenderer';
 import { useSiteData } from './context/SiteDataContext';
+import { resolveRoute, normalizeNavHref } from './utils/routing';
+import { getPageSeoMeta, applySeoMetaToDocument } from './utils/seoMeta';
 
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel'));
 
+function scrollToSectionId(selector, behavior = 'smooth') {
+  if (!selector || !selector.startsWith('#')) return;
+  const targetElement = document.querySelector(selector);
+  if (targetElement) {
+    const headerOffset = 95;
+    const elementPosition = targetElement.getBoundingClientRect().top;
+    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+    window.scrollTo({ top: offsetPosition, behavior });
+  }
+}
+
 export default function App() {
-  const { treatmentsMap, siteConfig } = useSiteData();
-  const [currentPage, setCurrentPage] = useState('home');
-  const [activeServiceId, setActiveServiceId] = useState(null);
+  const { treatmentsMap, treatments, blogs, siteConfig } = useSiteData();
+  const initialRouteRef = useRef(
+    resolveRoute(window.location.pathname, window.location.hash, treatmentsMap)
+  );
+  const [currentPage, setCurrentPage] = useState(initialRouteRef.current.page);
+  const [activeServiceId, setActiveServiceId] = useState(initialRouteRef.current.serviceId);
+  const [activeBlogId, setActiveBlogId] = useState(initialRouteRef.current.blogId);
   const lastTrackedPathRef = useRef(null);
 
   const vis = siteConfig?.sectionVisibility || {};
 
+  const trackPageView = useCallback(() => {
+    const pagePath = window.location.pathname + (window.location.search || '');
+    if (lastTrackedPathRef.current === pagePath) return;
+    lastTrackedPathRef.current = pagePath;
+
+    if (typeof window.gtag === 'function') {
+      window.gtag('config', 'G-V0BLS230GR', {
+        page_path: pagePath
+      });
+    }
+
+    if (Array.isArray(window.dataLayer)) {
+      window.dataLayer.push({
+        event: 'virtual_pageview',
+        page_path: pagePath,
+        page_location: window.location.href
+      });
+    }
+  }, []);
+
   useEffect(() => {
-    const trackPageView = () => {
-      const pagePath = window.location.pathname + (window.location.hash || '');
-      if (lastTrackedPathRef.current === pagePath) return;
-      lastTrackedPathRef.current = pagePath;
-
-      if (typeof window.gtag === 'function') {
-        window.gtag('config', 'G-V0BLS230GR', {
-          page_path: pagePath
-        });
+    const syncFromLocation = () => {
+      const resolved = resolveRoute(window.location.pathname, window.location.hash, treatmentsMap);
+      if (resolved.redirectPath) {
+        window.history.replaceState(null, '', resolved.redirectPath);
       }
+      setCurrentPage(resolved.page);
+      setActiveServiceId(resolved.serviceId);
+      setActiveBlogId(resolved.blogId);
 
-      if (Array.isArray(window.dataLayer)) {
-        window.dataLayer.push({
-          event: 'virtual_pageview',
-          page_path: pagePath,
-          page_location: window.location.href
-        });
-      }
-    };
-
-    const resolveRoute = (hash) => {
-      if (hash === '#/admin' || hash.startsWith('#/admin')) {
-        return { page: 'admin', serviceId: null };
-      }
-
-      if (hash.startsWith('#/treatment/') || hash.startsWith('#/service/')) {
-        const id = hash.replace('#/treatment/', '').replace('#/service/', '').trim();
-        if (treatmentsMap[id]) {
-          return { page: 'treatment', serviceId: id };
-        }
-      }
-
-      const staticPages = ['about', 'services', 'gallery', 'testimonials', 'blog', 'contact', 'thank-you'];
-      for (const pg of staticPages) {
-        if (hash === `#/${pg}` || hash.startsWith(`#/${pg}`)) {
-          return { page: pg, serviceId: null };
-        }
-      }
-
-      return { page: 'home', serviceId: null };
-    };
-
-    const handleHashCheck = () => {
-      const { page, serviceId } = resolveRoute(window.location.hash);
-      setCurrentPage(page);
-      setActiveServiceId(serviceId);
-      if (page === 'thank-you') {
+      if (resolved.scrollTo) {
+        setTimeout(() => scrollToSectionId(resolved.scrollTo, 'smooth'), 60);
+      } else if (resolved.page === 'thank-you') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
       trackPageView();
     };
 
-    handleHashCheck();
-    window.addEventListener('hashchange', handleHashCheck);
-    return () => window.removeEventListener('hashchange', handleHashCheck);
-  }, [treatmentsMap]);
+    syncFromLocation();
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
+    };
+  }, [treatmentsMap, trackPageView]);
 
-  const handleSelectService = (id) => {
-    setActiveServiceId(id);
-    setCurrentPage('treatment');
-    window.location.hash = `#/treatment/${id}`;
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
+  // Update document <title>, <meta name="description">, <link rel="canonical">, and OG tags per page
+  useEffect(() => {
+    const meta = getPageSeoMeta({
+      page: currentPage,
+      serviceId: activeServiceId,
+      blogId: activeBlogId,
+      siteConfig,
+      treatments,
+      blogs
+    });
+    applySeoMetaToDocument(meta);
+    trackPageView();
+  }, [currentPage, activeServiceId, activeBlogId, siteConfig, treatments, blogs, trackPageView]);
 
-  const handleBackToHome = () => {
-    setActiveServiceId(null);
-    setCurrentPage('home');
-    window.location.hash = '#home';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const pushCleanPath = useCallback((nextPath) => {
+    const target = nextPath || '/';
+    if (window.location.pathname !== target || window.location.hash) {
+      window.history.pushState(null, '', target);
+    }
+  }, []);
 
-  const handleNavigateHome = (targetHref) => {
-    if (targetHref === '#/admin') {
-      setActiveServiceId(null);
-      setCurrentPage('admin');
-      window.location.hash = '#/admin';
+  const handleSelectService = useCallback(
+    (id) => {
+      setActiveServiceId(id);
+      setActiveBlogId(null);
+      setCurrentPage('treatment');
+      pushCleanPath(`/treatment/${id}`);
       window.scrollTo({ top: 0, behavior: 'instant' });
-      return;
-    }
+    },
+    [pushCleanPath]
+  );
 
-    if (targetHref.startsWith('#/treatment/') || targetHref.startsWith('#/service/')) {
-      const id = targetHref.replace('#/treatment/', '').replace('#/service/', '').trim();
-      handleSelectService(id);
-      return;
-    }
+  const handleSelectBlog = useCallback(
+    (blogId) => {
+      setActiveBlogId(blogId || null);
+      setCurrentPage('blog');
+      pushCleanPath(blogId ? `/blog/${blogId}` : '/blog');
+    },
+    [pushCleanPath]
+  );
 
-    const staticPages = ['about', 'services', 'gallery', 'testimonials', 'blog', 'contact', 'thank-you'];
-    for (const pg of staticPages) {
-      if (targetHref === `#/${pg}`) {
-        setActiveServiceId(null);
-        setCurrentPage(pg);
-        window.location.hash = `#/${pg}`;
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        return;
-      }
-    }
-
+  const handleBackToHome = useCallback(() => {
     setActiveServiceId(null);
+    setActiveBlogId(null);
     setCurrentPage('home');
-    window.location.hash = targetHref;
+    pushCleanPath('/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [pushCleanPath]);
 
-    setTimeout(() => {
-      if (targetHref === '#home' || !targetHref) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      const targetElement = document.querySelector(targetHref);
-      if (targetElement) {
-        const headerOffset = 95;
-        const elementPosition = targetElement.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }, 60);
-  };
-
-  const handleBookFromAnywhere = () => {
+  const handleBookFromAnywhere = useCallback(() => {
     setActiveServiceId(null);
+    setActiveBlogId(null);
     setCurrentPage('home');
-    window.location.hash = '#booking';
+    pushCleanPath('/');
     setTimeout(() => {
-      const bookingEl = document.querySelector('#booking');
-      if (bookingEl) {
-        const headerOffset = 95;
-        const elementPosition = bookingEl.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-      }
+      scrollToSectionId('#booking', 'smooth');
     }, 80);
-  };
+  }, [pushCleanPath]);
 
-  // Dedicated Admin Panel Route (#/admin)
+  const handleNavigate = useCallback(
+    (targetHref) => {
+      const normalized = normalizeNavHref(targetHref);
+
+      if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
+        window.open(normalized, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      if (normalized === '#booking' || normalized === '/#booking') {
+        handleBookFromAnywhere();
+        return;
+      }
+
+      // In-page home section anchor (e.g. #services, #about, #why-aditi)
+      if (normalized.startsWith('#')) {
+        setActiveServiceId(null);
+        setActiveBlogId(null);
+        setCurrentPage('home');
+        pushCleanPath('/');
+        setTimeout(() => scrollToSectionId(normalized, 'smooth'), 60);
+        return;
+      }
+
+      const resolved = resolveRoute(normalized, '', treatmentsMap);
+      const cleanUrl =
+        resolved.page === 'home'
+          ? '/'
+          : resolved.page === 'treatment' && resolved.serviceId
+          ? `/treatment/${resolved.serviceId}`
+          : resolved.page === 'blog' && resolved.blogId
+          ? `/blog/${resolved.blogId}`
+          : `/${resolved.page}`;
+
+      const wasHome = currentPage === 'home' && resolved.page === 'home';
+      setActiveServiceId(resolved.serviceId);
+      setActiveBlogId(resolved.blogId);
+      setCurrentPage(resolved.page);
+      pushCleanPath(cleanUrl);
+
+      if (resolved.scrollTo) {
+        setTimeout(() => scrollToSectionId(resolved.scrollTo, 'smooth'), 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: wasHome ? 'smooth' : 'instant' });
+      }
+    },
+    [currentPage, handleBookFromAnywhere, pushCleanPath, treatmentsMap]
+  );
+
+  // Dedicated Admin Panel Route (/admin)
   if (currentPage === 'admin') {
     return (
       <Suspense
@@ -180,87 +218,93 @@ export default function App() {
     );
   }
 
-  // Dedicated Standalone Thank You Page Route (#/thank-you) without Header/Footer
+  // Dedicated Standalone Thank You Page Route (/thank-you) without Header/Footer
   if (currentPage === 'thank-you') {
     return <ThankYouPage onBackToHome={handleBackToHome} onBookAnother={handleBookFromAnywhere} />;
   }
 
   return (
     <>
-      <OfferTopBar onBookOffer={handleBookFromAnywhere} />
-      <OfferPopupModal onBookOffer={handleBookFromAnywhere} />
+      <OfferTopBar onBookOffer={handleBookFromAnywhere} onNavigate={handleNavigate} />
+      <OfferPopupModal onBookOffer={handleBookFromAnywhere} onNavigate={handleNavigate} />
       <Header
-        onNavigateHome={handleNavigateHome}
+        onNavigateHome={handleNavigate}
         onSelectService={handleSelectService}
         activePage={currentPage}
       />
 
       {currentPage === 'about' ? (
         <main className="about-page-wrapper" style={{ flexGrow: 1, minHeight: '80vh' }}>
-          <AboutPage onBack={handleBackToHome} onBookAppointment={() => handleNavigateHome('#booking')} />
-          <Footer onNavigate={handleNavigateHome} />
+          <AboutPage onBack={handleBackToHome} onBookAppointment={handleBookFromAnywhere} />
+          <Footer onNavigate={handleNavigate} />
         </main>
       ) : currentPage === 'services' ? (
         <main className="services-page-wrapper" style={{ flexGrow: 1, minHeight: '80vh' }}>
           <ServicesPage
             onBack={handleBackToHome}
             onSelectService={handleSelectService}
-            onBookAppointment={() => handleNavigateHome('#booking')}
+            onBookAppointment={handleBookFromAnywhere}
           />
-          <Footer onNavigate={handleNavigateHome} />
+          <Footer onNavigate={handleNavigate} />
         </main>
       ) : currentPage === 'gallery' ? (
         <main className="gallery-page-wrapper" style={{ flexGrow: 1, minHeight: '80vh' }}>
-          <GalleryPage onBack={handleBackToHome} onBookAppointment={() => handleNavigateHome('#booking')} />
-          <Footer onNavigate={handleNavigateHome} />
+          <GalleryPage onBack={handleBackToHome} onBookAppointment={handleBookFromAnywhere} />
+          <Footer onNavigate={handleNavigate} />
         </main>
       ) : currentPage === 'testimonials' ? (
         <main className="testimonials-page-wrapper" style={{ flexGrow: 1, minHeight: '80vh' }}>
           <TestimonialsPage
             onBack={handleBackToHome}
-            onBookAppointment={() => handleNavigateHome('#booking')}
+            onBookAppointment={handleBookFromAnywhere}
           />
-          <Footer onNavigate={handleNavigateHome} />
+          <Footer onNavigate={handleNavigate} />
         </main>
       ) : currentPage === 'blog' ? (
         <main className="blog-page-wrapper" style={{ flexGrow: 1, minHeight: '80vh' }}>
-          <BlogPage onBack={handleBackToHome} onBookAppointment={handleBookFromAnywhere} />
-          <Footer onNavigate={handleNavigateHome} />
+          <BlogPage
+            onBack={handleBackToHome}
+            onBookAppointment={handleBookFromAnywhere}
+            activeBlogId={activeBlogId}
+            onSelectBlog={handleSelectBlog}
+          />
+          <Footer onNavigate={handleNavigate} />
         </main>
       ) : currentPage === 'contact' ? (
         <main className="contact-page-wrapper" style={{ flexGrow: 1, minHeight: '80vh' }}>
           <ContactPage onBack={handleBackToHome} />
-          <Footer onNavigate={handleNavigateHome} />
+          <Footer onNavigate={handleNavigate} />
         </main>
       ) : currentPage === 'treatment' && activeServiceId ? (
         <main className="treatment-page-wrapper" style={{ flexGrow: 1, minHeight: '80vh' }}>
           <ServiceDetailPage
             serviceId={activeServiceId}
             onSelectService={handleSelectService}
-            onBack={() => handleNavigateHome('#/services')}
-            onBookService={() => handleNavigateHome('#booking')}
+            onBack={() => handleNavigate('/services')}
+            onBackHome={handleBackToHome}
+            onBookService={handleBookFromAnywhere}
           />
-          <Footer onNavigate={handleNavigateHome} />
+          <Footer onNavigate={handleNavigate} />
         </main>
       ) : (
         <main className="site-main" style={{ flexGrow: 1 }}>
-          <CustomSectionsRenderer targetPage="home" positionSlot="top" onNavigateHome={handleNavigateHome} />
-          <OfferPlacementBanners placement="home-hero" onBookOffer={handleBookFromAnywhere} />
+          <CustomSectionsRenderer targetPage="home" positionSlot="top" onNavigateHome={handleNavigate} />
+          <OfferPlacementBanners placement="home-hero" onBookOffer={handleBookFromAnywhere} onNavigate={handleNavigate} />
           {vis.showHero !== false && <Hero onBookAppointment={handleBookFromAnywhere} />}
-          <OfferPlacementBanners placement="home-banner" onBookOffer={handleBookFromAnywhere} />
-          <CustomSectionsRenderer targetPage="home" positionSlot="after-hero" onNavigateHome={handleNavigateHome} />
+          <OfferPlacementBanners placement="home-banner" onBookOffer={handleBookFromAnywhere} onNavigate={handleNavigate} />
+          <CustomSectionsRenderer targetPage="home" positionSlot="after-hero" onNavigateHome={handleNavigate} />
           {vis.showServices !== false && <Services onSelectService={handleSelectService} />}
-          <CustomSectionsRenderer targetPage="home" positionSlot="after-services" onNavigateHome={handleNavigateHome} />
+          <CustomSectionsRenderer targetPage="home" positionSlot="after-services" onNavigateHome={handleNavigate} />
           {vis.showWhyAditi !== false && <WhyAditiDental />}
-          <CustomSectionsRenderer targetPage="home" positionSlot="after-why-aditi" onNavigateHome={handleNavigateHome} />
-          {vis.showAbout !== false && <About />}
-          <CustomSectionsRenderer targetPage="home" positionSlot="after-about" onNavigateHome={handleNavigateHome} />
+          <CustomSectionsRenderer targetPage="home" positionSlot="after-why-aditi" onNavigateHome={handleNavigate} />
+          {vis.showAbout !== false && <About onNavigate={handleNavigate} />}
+          <CustomSectionsRenderer targetPage="home" positionSlot="after-about" onNavigateHome={handleNavigate} />
           {vis.showTestimonials !== false && <Testimonials />}
-          <CustomSectionsRenderer targetPage="home" positionSlot="after-testimonials" onNavigateHome={handleNavigateHome} />
-          {vis.showBooking !== false && <BookingForm sourcePage="home-booking" />}
+          <CustomSectionsRenderer targetPage="home" positionSlot="after-testimonials" onNavigateHome={handleNavigate} />
+          {vis.showBooking !== false && <BookingForm sourcePage="home-booking" onSuccess={() => handleNavigate('/thank-you')} />}
           {vis.showContact !== false && <ContactInfo />}
-          <CustomSectionsRenderer targetPage="home" positionSlot="before-footer" onNavigateHome={handleNavigateHome} />
-          <Footer onNavigate={handleNavigateHome} />
+          <CustomSectionsRenderer targetPage="home" positionSlot="before-footer" onNavigateHome={handleNavigate} />
+          <Footer onNavigate={handleNavigate} />
         </main>
       )}
 

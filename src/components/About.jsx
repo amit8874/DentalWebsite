@@ -9,7 +9,7 @@ const iconsPool = [
   <Heart size={20} key="h" />
 ];
 
-export default function About() {
+export default function About({ onNavigate }) {
   const { siteConfig } = useSiteData();
   const about = siteConfig?.homeAbout || {};
   const highlights = Array.isArray(about.highlights) ? about.highlights : [];
@@ -59,7 +59,13 @@ export default function About() {
 
           <div style={{ marginTop: '1.8rem' }}>
             <a
-              href="#/about"
+              href="/about"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate('/about');
+                }
+              }}
               className="btn btn-outline"
               style={{
                 display: 'inline-flex',
