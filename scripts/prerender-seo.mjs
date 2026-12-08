@@ -6,6 +6,7 @@ import { blogsData } from '../src/data/blogsData.js';
 import {
   getPageSeoMeta,
   injectSeoIntoHtml,
+  injectPageContent,
   generateSitemapXml
 } from '../src/utils/seoMeta.js';
 
@@ -33,6 +34,7 @@ const routesToPrerender = [
   { routePath: '/contact', page: 'contact' },
   { routePath: '/thank-you', page: 'thank-you' },
   { routePath: '/admin', page: 'admin' },
+  { routePath: '/404.html', page: 'not-found' },
   ...defaultTreatments
     .filter((t) => t?.id && t.isActive !== false)
     .map((t) => ({
@@ -60,11 +62,17 @@ for (const r of routesToPrerender) {
     blogs: blogsData
   });
 
-  const html = injectSeoIntoHtml(baseHtml, meta);
+  const html = injectPageContent(injectSeoIntoHtml(baseHtml, meta), {
+    ...r,
+    siteConfig: defaultSiteConfig,
+    treatments: defaultTreatments
+  });
   const targetFile =
     r.routePath === '/'
       ? path.join(DIST_DIR, 'index.html')
-      : path.join(DIST_DIR, r.routePath.replace(/^\//, ''), 'index.html');
+      : r.page === 'not-found'
+        ? path.join(DIST_DIR, '404.html')
+        : path.join(DIST_DIR, r.routePath.slice(1), 'index.html');
 
   fs.mkdirSync(path.dirname(targetFile), { recursive: true });
   fs.writeFileSync(targetFile, html, 'utf-8');

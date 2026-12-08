@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 
-export default function FloatingWhatsApp() {
+export default function FloatingWhatsApp({ desktopOnly }) {
   const { siteConfig } = useSiteData();
   const waCfg = siteConfig?.floatingWhatsApp || {};
   const isEnabled =
@@ -35,7 +35,7 @@ export default function FloatingWhatsApp() {
   const whatsappUrl = `https://wa.me/${number}?text=${message}`;
 
   return (
-    <div className="archer-whatsapp-system" key={animationCycle}>
+    <div className={`archer-whatsapp-system${desktopOnly ? ' desktop-whatsapp' : ''}`} key={animationCycle}>
       <div className="floating-archer-left">
         <div className="archer-character-box">
           <svg

@@ -12,6 +12,7 @@ import { resolveRoute } from '../src/utils/routing.js';
 import {
   getPageSeoMeta,
   injectSeoIntoHtml,
+  injectPageContent,
   generateSitemapXml
 } from '../src/utils/seoMeta.js';
 
@@ -45,7 +46,7 @@ app.use('/api/admin', adminRoutes);
 
 // Canonical redirect: /home -> /
 app.get(['/home', '/home/'], (req, res) => {
-  res.redirect(301, '/');
+  res.redirect(301, '/' + req.originalUrl.slice(req.path.length));
 });
 
 // Dynamic XML sitemap reflecting live active treatments and published blogs
@@ -74,12 +75,10 @@ if (fs.existsSync(DIST_DIR)) {
     ? fs.readFileSync(indexHtmlPath, 'utf-8')
     : null;
 
+  app.get('/404.html', (req, res) => res.status(404).sendFile(path.join(DIST_DIR, '404.html')));
   app.use(express.static(DIST_DIR, { index: false, redirect: false }));
 
-  app.get(/^(?!\/api).*/, async (req, res, next) => {
-    if (path.extname(req.path)) {
-      return next();
-    }
+  app.get(/^(?!\/api).*/, async (req, res) => {
     if (!indexTemplate) {
       return res.status(404).send('Frontend build not found. Run npm run build.');
     }
@@ -87,18 +86,18 @@ if (fs.existsSync(DIST_DIR)) {
     try {
       const [siteConfig, treatments, blogs] = await Promise.all([
         getSiteConfig().catch(() => null),
-        listCollection('treatments', { isActive: true }).catch(() => []),
-        listCollection('blogs', { status: 'published' }).catch(() => [])
+        listCollection('treatments', { isActive: true }),
+        listCollection('blogs', { status: 'published' })
       ]);
 
-      const treatmentsMap = {};
+      const treatmentsMap = Object.create(null);
       for (const t of treatments) {
         if (t?.id) treatmentsMap[t.id] = t;
       }
 
-      const resolved = resolveRoute(req.path, '', treatmentsMap);
+      const resolved = resolveRoute(req.path, '', treatmentsMap, blogs);
       if (resolved.redirectPath && resolved.redirectPath !== req.path) {
-        return res.redirect(301, resolved.redirectPath);
+        return res.redirect(301, resolved.redirectPath + req.originalUrl.slice(req.path.length));
       }
 
       const meta = getPageSeoMeta({
@@ -110,10 +109,15 @@ if (fs.existsSync(DIST_DIR)) {
         blogs
       });
 
-      const html = injectSeoIntoHtml(indexTemplate, meta);
-      res.type('html').send(html);
-    } catch {
-      res.sendFile(indexHtmlPath);
+      const html = injectPageContent(injectSeoIntoHtml(indexTemplate, meta), {
+        ...resolved,
+        siteConfig,
+        treatments
+      });
+      res.status(resolved.page === 'not-found' ? 404 : 200).type('html').send(html);
+    } catch (err) {
+      console.error('Failed to render dental page:', err.message);
+      res.status(503).set('Retry-After', '60').send('The clinic website is temporarily unavailable.');
     }
   });
 }

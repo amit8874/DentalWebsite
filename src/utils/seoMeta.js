@@ -1,4 +1,6 @@
-export const SITE_ORIGIN = 'https://draditisdental.com';
+import { getHeroImageUrl } from './heroImages.js';
+
+export const SITE_ORIGIN = 'https://www.draditisdental.com';
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/clinic_interior.png`;
 
 const DEFAULT_HOME_TITLE =
@@ -39,7 +41,7 @@ export function getPageSeoMeta({
       return {
         title,
         description,
-        canonicalUrl: `${SITE_ORIGIN}/treatment/${treatment.id}`,
+        canonicalUrl: `${SITE_ORIGIN}/treatment/${encodeURIComponent(treatment.id)}`,
         ogImage: toAbsoluteAssetUrl(treatment.hero?.image || treatment.cardImage),
         ogType: 'website',
         noindex: false
@@ -56,7 +58,7 @@ export function getPageSeoMeta({
           post.excerpt ||
           post.subtitle ||
           `Clinical dental insights by Dr. Aditi Mishra at Dr. Aditi's Dental & Maxillofacial Clinic, Lucknow.`,
-        canonicalUrl: `${SITE_ORIGIN}/blog/${post.id || post._id}`,
+        canonicalUrl: `${SITE_ORIGIN}/blog/${encodeURIComponent(post.id || post._id)}`,
         ogImage: toAbsoluteAssetUrl(post.image),
         ogType: 'article',
         noindex: false
@@ -65,6 +67,14 @@ export function getPageSeoMeta({
   }
 
   const staticMeta = {
+    'not-found': {
+      title: 'Page not found | Dr. Aditi’s Dental Clinic',
+      description: 'Browse available dental treatments or contact the clinic for help.',
+      canonicalUrl: null,
+      ogImage: DEFAULT_OG_IMAGE,
+      ogType: 'website',
+      noindex: true
+    },
     home: {
       title: homeTitle,
       description: homeDesc,
@@ -175,12 +185,14 @@ export function applySeoMetaToDocument(meta) {
   );
 
   let canonicalEl = document.head.querySelector('link[rel="canonical"]');
-  if (!canonicalEl) {
+  if (!meta.canonicalUrl) {
+    canonicalEl?.remove();
+  } else if (!canonicalEl) {
     canonicalEl = document.createElement('link');
     canonicalEl.setAttribute('rel', 'canonical');
     document.head.appendChild(canonicalEl);
   }
-  canonicalEl.setAttribute('href', meta.canonicalUrl);
+  if (meta.canonicalUrl) canonicalEl.setAttribute('href', meta.canonicalUrl);
 
   setMetaTag('meta[property="og:title"]', 'property', 'og:title', meta.title);
   setMetaTag('meta[property="og:description"]', 'property', 'og:description', meta.description);
@@ -223,46 +235,46 @@ export function injectSeoIntoHtml(html, meta) {
 
   let out = html;
 
-  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${title}</title>`);
+  out = out.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   out = out.replace(
     /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="description" content="${desc}" />`
+    () => `<meta name="description" content="${desc}" />`
   );
   out = out.replace(
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
-    `<link rel="canonical" href="${canonical}" />`
+    canonical ? `<link rel="canonical" href="${canonical}" />` : ''
   );
   out = out.replace(
     /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:type" content="${ogType}" />`
+    () => `<meta property="og:type" content="${ogType}" />`
   );
   out = out.replace(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:title" content="${escapeHtmlAttr(meta.title)}" />`
+    () => `<meta property="og:title" content="${escapeHtmlAttr(meta.title)}" />`
   );
   out = out.replace(
     /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:description" content="${desc}" />`
+    () => `<meta property="og:description" content="${desc}" />`
   );
   out = out.replace(
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image" content="${ogImg}" />`
+    () => `<meta property="og:image" content="${ogImg}" />`
   );
   out = out.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:url" content="${canonical}" />`
+    () => `<meta property="og:url" content="${canonical}" />`
   );
   out = out.replace(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:title" content="${escapeHtmlAttr(meta.title)}" />`
+    () => `<meta name="twitter:title" content="${escapeHtmlAttr(meta.title)}" />`
   );
   out = out.replace(
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:description" content="${desc}" />`
+    () => `<meta name="twitter:description" content="${desc}" />`
   );
   out = out.replace(
     /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:image" content="${ogImg}" />`
+    () => `<meta name="twitter:image" content="${ogImg}" />`
   );
 
   if (/<meta\s+name="robots"/i.test(out)) {
@@ -281,11 +293,67 @@ export function injectSeoIntoHtml(html, meta) {
 }
 
 /**
+ * Serve readable clinic and treatment content before React loads.
+ * The copy and links use the same data as the interactive pages.
+ */
+export function injectPageContent(html, { page, serviceId, siteConfig, treatments = [] }) {
+  html = html.replace(/<!--hero-preload-->[\s\S]*?<!--\/hero-preload-->/, '<!--hero-preload--><!--/hero-preload-->');
+  let heading;
+  let description;
+  let links = [];
+  const activeTreatments = treatments.filter((item) => item?.id && item.isActive !== false);
+  const serviceLinks = (items) => items.map((item) => [
+    `/treatment/${encodeURIComponent(item.id)}`, item.name
+  ]);
+
+  if (page === 'treatment') {
+    const treatment = activeTreatments.find((item) => item.id === serviceId);
+    if (!treatment) return html;
+    heading = treatment.hero?.title || treatment.name;
+    description = treatment.hero?.subtitle || treatment.cardFullDesc || treatment.cardShortDesc;
+    links = [
+      ['/services', 'All dental treatments'],
+      ...serviceLinks(activeTreatments.filter((item) => item.id !== serviceId)),
+      ['/contact', 'Contact the clinic']
+    ];
+  } else if (page === 'home' || page === 'services') {
+    const hero = siteConfig?.heroSlides?.[0];
+    if (page === 'home' && hero && siteConfig.sectionVisibility?.showHero !== false) {
+      const src = getHeroImageUrl(hero.images?.box1?.src || '/assets/dental_chair.png');
+      const preload = `<link rel="preload" as="image" href="${escapeHtmlAttr(src)}" fetchpriority="high" referrerpolicy="no-referrer" />`;
+      html = html.replace('<!--hero-preload--><!--/hero-preload-->', () =>
+        `<!--hero-preload-->${preload}<!--/hero-preload-->`
+      );
+    }
+    heading = page === 'home' && hero
+      ? [hero.titleMain, hero.titleHighlight].filter(Boolean).join(' ')
+      : 'Dental Treatments in Gomti Nagar, Lucknow';
+    description = page === 'home' ? hero?.description : siteConfig?.pageHeaders?.servicesDesc;
+    links = [...serviceLinks(activeTreatments), ['/contact', 'Contact the clinic']];
+    if (page === 'home') links.unshift(['/services', 'All dental treatments']);
+  } else if (page === 'not-found') {
+    heading = 'Page not found';
+    description = 'The page you requested could not be found.';
+    links = [['/', 'Return to the homepage'], ['/services', 'Browse dental treatments']];
+  } else {
+    return html.replace(/<!--page-content-->[\s\S]*?<!--\/page-content-->/, '<!--page-content--><!--/page-content-->');
+  }
+
+  const items = links.map(([url, label]) =>
+    `<li><a href="${escapeHtmlAttr(url)}">${escapeHtmlText(label)}</a></li>`
+  ).join('');
+  const summary = description ? `<p>${escapeHtmlText(description)}</p>` : '';
+  const content = `<main class="container section-padding"><h1>${escapeHtmlText(heading)}</h1>${summary}<ul>${items}</ul></main>`;
+  return html.replace(
+    /<!--page-content-->[\s\S]*?<!--\/page-content-->/,
+    () => `<!--page-content-->${content}<!--/page-content-->`
+  );
+}
+
+/**
  * Generate a clean XML sitemap with no # fragments.
  */
-export function generateSitemapXml({ treatments = [], blogs = [], lastmod } = {}) {
-  const dateStr = lastmod || new Date().toISOString().slice(0, 10);
-
+export function generateSitemapXml({ treatments = [], blogs = [] } = {}) {
   const urls = [
     { loc: `${SITE_ORIGIN}/`, changefreq: 'weekly', priority: '1.0' },
     { loc: `${SITE_ORIGIN}/about`, changefreq: 'monthly', priority: '0.9' },
@@ -321,7 +389,6 @@ export function generateSitemapXml({ treatments = [], blogs = [], lastmod } = {}
     .map(
       (u) => `  <url>
     <loc>${u.loc}</loc>
-    <lastmod>${dateStr}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`

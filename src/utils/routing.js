@@ -62,81 +62,48 @@ export function normalizeNavHref(href) {
  * Resolve current page, active service/blog ID, scroll anchor, and any legacy redirect path
  * from a pathname + optional hash.
  */
-export function resolveRoute(pathname = '/', hash = '', treatmentsMap = null) {
+export function resolveRoute(pathname = '/', hash = '', treatmentsMap = null, blogs = null) {
   const cleanHash = (hash || '').trim();
 
-  // Support legacy hash routes (#/about, #home, etc.) by redirecting cleanly without #
   if (cleanHash === '#home' || cleanHash === '#/') {
-    return {
-      page: 'home',
-      serviceId: null,
-      blogId: null,
-      scrollTo: null,
-      redirectPath: '/'
-    };
+    return { page: 'home', redirectPath: '/' };
   }
-
   if (cleanHash.startsWith('#/')) {
-    const sub = cleanHash.slice(1); // starts with /
-    const resolved = resolveRoute(sub, '', treatmentsMap);
-    return {
-      ...resolved,
-      redirectPath: resolved.redirectPath || (resolved.page === 'home' ? '/' : sub.replace(/\/+$/, '') || '/')
-    };
+    const sub = cleanHash.slice(1);
+    const resolved = resolveRoute(sub, '', treatmentsMap, blogs);
+    return { ...resolved, redirectPath: resolved.redirectPath || sub.replace(/\/+$/, '') || '/' };
   }
 
-  const cleanPath = !pathname || pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const redirectPath = cleanPath !== pathname ? cleanPath : null;
+  if (cleanPath === '/') return { page: 'home', redirectPath, scrollTo: cleanHash || null };
+  if (cleanPath === '/home') return { page: 'home', redirectPath: '/', scrollTo: cleanHash || null };
 
-  if (cleanPath === '/home') {
-    return {
-      page: 'home',
-      serviceId: null,
-      blogId: null,
-      scrollTo: cleanHash && cleanHash !== '#home' ? cleanHash : null,
-      redirectPath: cleanHash && cleanHash !== '#home' ? `/${cleanHash}` : '/'
-    };
-  }
-
-  if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
-    return { page: 'admin', serviceId: null, blogId: null, scrollTo: null, redirectPath: null };
-  }
-
-  if (cleanPath.startsWith('/treatment/') || cleanPath.startsWith('/service/')) {
-    const id = cleanPath.replace(/^\/(treatment|service)\//, '').split('/')[0].trim();
-    if (id && (!treatmentsMap || treatmentsMap[id])) {
+  const detail = cleanPath.match(/^\/(treatment|service|blog)\/([^/]+)$/);
+  if (detail) {
+    const [, section, slug] = detail;
+    let id;
+    try {
+      id = decodeURIComponent(slug);
+    } catch {
+      return { page: 'not-found' };
+    }
+    if (section === 'blog') {
+      if (!blogs || blogs.some((post) => (post.id || post._id) === id && post.status !== 'draft')) {
+        return { page: 'blog', blogId: id, redirectPath };
+      }
+    } else if (!treatmentsMap || Object.hasOwn(treatmentsMap, id)) {
       return {
         page: 'treatment',
         serviceId: id,
-        blogId: null,
-        scrollTo: null,
-        redirectPath: cleanPath.startsWith('/service/') ? `/treatment/${id}` : null
+        redirectPath: section === 'service' ? `/treatment/${encodeURIComponent(id)}` : redirectPath
       };
     }
+    return { page: 'not-found' };
   }
 
-  if (cleanPath.startsWith('/blog/')) {
-    const blogId = cleanPath.slice('/blog/'.length).split('/')[0].trim();
-    return {
-      page: 'blog',
-      serviceId: null,
-      blogId: blogId || null,
-      scrollTo: null,
-      redirectPath: null
-    };
-  }
-
-  for (const pg of STATIC_PAGES) {
-    if (pg === 'admin') continue;
-    if (cleanPath === `/${pg}`) {
-      return { page: pg, serviceId: null, blogId: null, scrollTo: null, redirectPath: null };
-    }
-  }
-
-  return {
-    page: 'home',
-    serviceId: null,
-    blogId: null,
-    scrollTo: cleanHash && cleanHash !== '#home' ? cleanHash : null,
-    redirectPath: null
-  };
+  // Preserve admin subpaths used by older dashboard links.
+  if (cleanPath.startsWith('/admin/')) return { page: 'admin', redirectPath };
+  const page = cleanPath.slice(1);
+  return STATIC_PAGES.includes(page) ? { page, redirectPath } : { page: 'not-found' };
 }
