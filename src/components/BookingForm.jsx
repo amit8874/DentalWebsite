@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CalendarCheck, ChevronRight } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { api } from '../utils/api';
 import { saveLastBooking } from '../utils/bookingStorage';
 
-export default function BookingForm({ sourcePage = 'website', onSuccess }) {
+export default function BookingForm({ sourcePage = 'website', requestedService, onSuccess }) {
   const { siteConfig, treatments } = useSiteData();
   const bookingCfg = siteConfig?.bookingSettings || {};
 
@@ -12,7 +12,7 @@ export default function BookingForm({ sourcePage = 'website', onSuccess }) {
     name: '',
     phone: '',
     email: '',
-    service: 'general',
+    service: requestedService || 'general',
     date: '',
     timeSlot: '10:00-14:00',
     notes: ''
@@ -21,6 +21,7 @@ export default function BookingForm({ sourcePage = 'website', onSuccess }) {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const submissionInProgress = useRef(false);
 
   useEffect(() => {
     const handlePrefill = (e) => {
@@ -93,7 +94,8 @@ export default function BookingForm({ sourcePage = 'website', onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (submissionInProgress.current || !validateForm()) return;
+    submissionInProgress.current = true;
     setIsSubmitting(true);
     setSubmitError('');
 
@@ -115,6 +117,10 @@ export default function BookingForm({ sourcePage = 'website', onSuccess }) {
         sourcePage
       });
 
+      if (response?.ok !== true) throw new Error('The clinic could not confirm receipt of your request.');
+
+      window.dataLayer?.push({ event: 'appointment_request_saved' });
+
       saveLastBooking({
         name: formData.name.trim(),
         phone: formData.phone.trim(),
@@ -124,7 +130,6 @@ export default function BookingForm({ sourcePage = 'website', onSuccess }) {
         preferredDate: formData.date,
         timeSlot: formData.timeSlot,
         timeSlotLabel,
-        notes: formData.notes.trim(),
         emailSentToPatient: Boolean(response?.emailStatus?.patientSent),
         submittedAt: new Date().toISOString()
       });
@@ -140,6 +145,7 @@ export default function BookingForm({ sourcePage = 'website', onSuccess }) {
     } catch (err) {
       setSubmitError(err.message || 'Could not submit request. Please try again or call us.');
     } finally {
+      submissionInProgress.current = false;
       setIsSubmitting(false);
     }
   };

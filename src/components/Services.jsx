@@ -24,6 +24,13 @@ export default function Services({ onSelectService }) {
     if (onSelectService) onSelectService(id);
   };
 
+  const handleServiceLink = (event, id) => {
+    event.stopPropagation();
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !onSelectService) return;
+    event.preventDefault();
+    onSelectService(id);
+  };
+
   const handleBookAppointment = (service, e) => {
     e.stopPropagation();
 
@@ -86,7 +93,7 @@ export default function Services({ onSelectService }) {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') handleCardClick(item.id);
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) handleCardClick(item.id);
               }}
               aria-label={`Learn more about ${item.name}`}
             >
@@ -106,16 +113,13 @@ export default function Services({ onSelectService }) {
               <div className="service-card-body">
                 <h3 className="service-card-title">{item.name}</h3>
                 <p className="service-card-desc">{item.desc}</p>
-                <button
-                  type="button"
+                <a
+                  href={`/treatment/${encodeURIComponent(item.id)}`}
                   className="service-card-readmore-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCardClick(item.id);
-                  }}
+                  onClick={(e) => handleServiceLink(e, item.id)}
                 >
                   Read More
-                </button>
+                </a>
               </div>
 
               <div className="service-card-hover-overlay">
@@ -133,17 +137,14 @@ export default function Services({ onSelectService }) {
                     <span>Book Appointment</span>
                   </button>
 
-                  <button
-                    type="button"
+                  <a
+                    href={`/treatment/${encodeURIComponent(item.id)}`}
                     className="service-hover-details-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCardClick(item.id);
-                    }}
+                    onClick={(e) => handleServiceLink(e, item.id)}
                   >
                     <span>Read More</span>
                     <ArrowRight size={14} />
-                  </button>
+                  </a>
                 </div>
               </div>
             </div>

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Phone, Clock, MapPin, CalendarCheck } from 'lucide-react';
+import { getHeroImageUrl } from '../utils/heroImages';
 import { useSiteData } from '../context/SiteDataContext';
 
 export default function Hero({ onBookAppointment }) {
@@ -18,7 +19,6 @@ export default function Hero({ onBookAppointment }) {
 
   const safeIndex = currentSlideIndex < heroSlides.length ? currentSlideIndex : 0;
   const currentSlide = heroSlides[safeIndex];
-  const isSecondSlide = safeIndex === 1;
 
   const handleBookClick = () => {
     if (typeof onBookAppointment === 'function') {
@@ -31,7 +31,7 @@ export default function Hero({ onBookAppointment }) {
     }
   };
 
-  const handleNextSlide = () => {
+  const handleNextSlide = useCallback(() => {
     if (heroSlides.length <= 1) return;
     setIsContentFading(true);
     setBoxTransitionStep(1);
@@ -43,7 +43,7 @@ export default function Hero({ onBookAppointment }) {
       setIsContentFading(false);
       setBoxTransitionStep(0);
     }, 480);
-  };
+  }, [heroSlides.length]);
 
   const goToSlide = (index) => {
     if (index === safeIndex) return;
@@ -67,7 +67,7 @@ export default function Hero({ onBookAppointment }) {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [safeIndex, isPaused, heroSlides.length]);
+  }, [safeIndex, isPaused, heroSlides.length, handleNextSlide]);
 
   if (!currentSlide) return null;
 
@@ -132,7 +132,7 @@ export default function Hero({ onBookAppointment }) {
 
               <div className="info-divider"></div>
 
-              <div className={`info-card-col ${isSecondSlide ? 'hero-location-desktop-only' : ''}`}>
+              <div className={"info-card-col hero-location-desktop-only"}>
                 <div className="info-icon-badge">
                   <MapPin size={20} />
                 </div>
@@ -142,18 +142,16 @@ export default function Hero({ onBookAppointment }) {
                 </div>
               </div>
 
-              {isSecondSlide && (
-                <div className="info-card-col hero-book-mobile-only">
-                  <button
+              <div className="info-card-col hero-book-mobile-only">
+                <button
                     type="button"
                     onClick={handleBookClick}
                     className="btn btn-primary hero-mobile-book-btn"
                   >
                     <CalendarCheck size={18} />
                     <span>Book Appointment</span>
-                  </button>
-                </div>
-              )}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -189,10 +187,11 @@ export default function Hero({ onBookAppointment }) {
           <div className="hero-collage-grid">
             <div className={`collage-box collage-box-main ${boxTransitionStep >= 1 ? 'box-fading' : 'box-active'}`}>
               <img
-                src={box1.src || '/assets/dental_chair.png'}
+                src={getHeroImageUrl(box1.src || '/assets/dental_chair.png')}
                 alt={box1.alt || 'Dental Chair'}
                 className="collage-img"
                 loading="eager"
+                fetchPriority={safeIndex === 0 ? 'high' : 'auto'}
                 referrerPolicy="no-referrer"
               />
               {box1.tag && (
@@ -205,10 +204,10 @@ export default function Hero({ onBookAppointment }) {
             <div className="collage-column-right">
               <div className={`collage-box collage-box-top ${boxTransitionStep >= 2 ? 'box-fading' : 'box-active'}`}>
                 <img
-                  src={box2.src || '/assets/client_photo_2.webp'}
+                  src={getHeroImageUrl(box2.src || '/assets/client_photo_2.webp')}
                   alt={box2.alt || 'Sterile Operatory'}
                   className="collage-img"
-                  loading="eager"
+                  loading="lazy"
                   referrerPolicy="no-referrer"
                 />
                 {box2.tag && (
@@ -220,10 +219,10 @@ export default function Hero({ onBookAppointment }) {
 
               <div className={`collage-box collage-box-bottom ${boxTransitionStep >= 3 ? 'box-fading' : 'box-active'}`}>
                 <img
-                  src={box3.src || '/assets/client_photo_1.webp'}
+                  src={getHeroImageUrl(box3.src || '/assets/client_photo_1.webp')}
                   alt={box3.alt || 'Treatment Suite'}
                   className="collage-img"
-                  loading="eager"
+                  loading="lazy"
                   referrerPolicy="no-referrer"
                 />
                 {box3.tag && (

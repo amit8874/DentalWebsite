@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle, Home, CalendarPlus, MessageCircle, Calendar, MailCheck } from 'lucide-react';
+import { CheckCircle, Home, CalendarPlus, MessageCircle, MailCheck } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { readLastBooking } from '../utils/bookingStorage';
 
@@ -15,26 +15,9 @@ export default function ThankYouPage({ bookingData = null, onBackToHome, onBookA
   const clinicSubtitle = headerCfg.clinicSubtitle || 'Dental & Maxillofacial Clinic';
   const clinicLogo = headerCfg.logo || '/assets/clinic-logo.png';
   const clinicPhone = footerCfg.phoneDisplay || '+91 92084 30808';
-  const clinicAddress = footerCfg.address || '2/457, Vivek Khand 2, Gomti Nagar, Lucknow';
 
-  const waConfirmUrl = booking
-    ? `https://wa.me/${waNum}?text=${encodeURIComponent(
-        `Hello Dr. Aditi's Clinic, I just requested an appointment:\nName: ${booking.name}\nPhone: ${booking.phone}\nTreatment: ${booking.serviceLabel}\nDate: ${booking.preferredDate} (${booking.timeSlot})`
-      )}`
-    : `https://wa.me/${waNum}?text=${encodeURIComponent("Hello Dr. Aditi's Clinic, I would like to confirm my appointment.")}`;
-
-  const googleCalendarUrl =
-    booking && booking.preferredDate
-      ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
-          "Dental Consultation - Dr. Aditi's Clinic"
-        )}&dates=${booking.preferredDate.replace(/-/g, '')}T${
-          booking.timeSlot === '16:00-19:00' ? '160000' : '100000'
-        }Z/${booking.preferredDate.replace(/-/g, '')}T${
-          booking.timeSlot === '16:00-19:00' ? '170000' : '110000'
-        }Z&details=${encodeURIComponent(
-          `Treatment: ${booking.serviceLabel || 'Dental Consultation'}`
-        )}&location=${encodeURIComponent(clinicAddress)}`
-      : null;
+  const waMessage = encodeURIComponent("Hello Dr. Aditi's Clinic, I would like to check my appointment request.");
+  const waConfirmUrl = `https://wa.me/${waNum}?text=${waMessage}`;
 
   return (
     <main
@@ -101,8 +84,7 @@ export default function ThankYouPage({ bookingData = null, onBackToHome, onBookA
               </p>
             ) : (
               <p className="success-desc">
-                Your appointment request has been received. Our clinic team will contact you shortly to
-                confirm your preferred consultation slot.
+                This page displays the details of a request submitted in this tab. Use the link below to return to the appointment form.
               </p>
             )}
 
@@ -123,13 +105,13 @@ export default function ThankYouPage({ bookingData = null, onBackToHome, onBookA
                 <MailCheck size={16} />
                 <span>
                   {booking.emailSentToPatient
-                    ? `Confirmation email sent to ${booking.email}`
+                    ? `Request receipt sent to ${booking.email}`
                     : `Details recorded for ${booking.email}`}
                 </span>
               </p>
             )}
 
-            <div className="success-next-steps">
+            {booking && <div className="success-next-steps">
               <h4>What happens next?</h4>
               <ol className="steps-list">
                 <li>
@@ -151,7 +133,7 @@ export default function ThankYouPage({ bookingData = null, onBackToHome, onBookA
                   WhatsApp confirmation below.
                 </li>
               </ol>
-            </div>
+            </div>}
 
             <div className="success-actions" style={{ flexWrap: 'wrap', gap: '0.8rem' }}>
               <button type="button" onClick={onBackToHome} className="btn btn-primary">
@@ -174,17 +156,6 @@ export default function ThankYouPage({ bookingData = null, onBackToHome, onBookA
                 <span>Notify via WhatsApp</span>
               </a>
 
-              {googleCalendarUrl && (
-                <a
-                  href={googleCalendarUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-outline"
-                >
-                  <Calendar size={16} />
-                  <span>Add to Google Calendar</span>
-                </a>
-              )}
             </div>
           </div>
         </div>
