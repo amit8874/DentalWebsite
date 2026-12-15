@@ -47,7 +47,7 @@ export default function ContactPage({ onBack }) {
     ? c.hours
     : [
         { days: 'Monday – Saturday', time: '10:00 AM – 02:00 PM, 04:00 PM – 07:00 PM' },
-        { days: 'Sunday', time: 'Closed (By Appointment)' }
+        { days: 'Sunday', time: 'Closed except for announced special camps' }
       ];
 
   return (
