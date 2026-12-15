@@ -20,10 +20,7 @@ export default function Testimonials() {
           <span className="section-tag">{pageHeaders.testimonialsTag || 'Patient Stories'}</span>
           <h2 className="section-title">{pageHeaders.testimonialsTitle || 'Loved by Our Patients'}</h2>
           <p className="section-desc">
-            We are proud to maintain a{' '}
-            <strong>{pageHeaders.testimonialsRatingText || '5.0 Google Rating'}</strong> based on{' '}
-            {pageHeaders.testimonialsCountText || '87+ patient reviews'}. Here is what our patients say
-            about their experience.
+            Read patient stories and see the latest reviews on Google.
           </p>
         </div>
       </div>
@@ -99,7 +96,7 @@ export default function Testimonials() {
         <div className="reviews-cta animate-fade-in delay-2">
           <p className="reviews-cta-text">Want to read more stories or write a review?</p>
           <a
-            href="https://www.google.com/search?q=Dr+Aditi%27s+Dental+%26+Maxillofacial+Clinic"
+            href="https://maps.app.goo.gl/gV1kefn5Y7JUoU3w9"
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-outline-gold"

@@ -324,12 +324,12 @@ export default function BookingForm({ sourcePage = 'website', requestedService, 
                 <span className="banner-or">OR</span>
                 <p className="banner-text">Prefer immediate booking? Book instantly using our scheduler:</p>
                 <a
-                  href="https://pappyjoe.com"
+                  href="https://cloud.pappyjoe.com/widget/index/AmAJPQViVWRfOVY7VmBaNA%3D%3D"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-outline btn-direct-link"
                 >
-                  <span>Book Instantly via PappyJoe</span>
+                  <span>Open Clinic Scheduler</span>
                   <ChevronRight size={16} />
                 </a>
               </div>

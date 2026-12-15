@@ -5,7 +5,7 @@ import { OfferPlacementBanners } from './OfferSlots';
 import CustomSectionsRenderer from './CustomSectionsRenderer';
 
 export default function TestimonialsPage({ onBack, onBookAppointment }) {
-  const { testimonials, siteConfig } = useSiteData();
+  const { testimonials } = useSiteData();
   const [activeFilter, setActiveFilter] = useState('all');
 
   useEffect(() => {
@@ -17,8 +17,6 @@ export default function TestimonialsPage({ onBack, onBookAppointment }) {
     if (activeFilter === 'all') return true;
     return rev.category === activeFilter;
   });
-
-  const pageHeaders = siteConfig?.pageHeaders || {};
 
   return (
     <div className="testimonials-page animate-fade-in" style={{ paddingBottom: '4rem' }}>
@@ -70,15 +68,13 @@ export default function TestimonialsPage({ onBack, onBookAppointment }) {
                 marginBottom: '0.8rem'
               }}
             >
-              Verified Google Business Reviews
+              Patient Stories
             </span>
             <h1 style={{ fontSize: '2.4rem', color: '#ffffff', marginBottom: '0.5rem' }}>
-              {pageHeaders.testimonialsRatingText || '5.0 Star Dental Clinic'} in Lucknow
+              Patient Reviews for Dr. Aditi's Clinic
             </h1>
             <p style={{ color: '#E0D0C0', maxWidth: '520px', lineHeight: '1.6' }}>
-              Over {pageHeaders.testimonialsCountText || '87+ patients'} have shared their genuine
-              clinical experiences with Dr. Aditi Mishra. Known for zero-pain treatments, honest
-              guidance, and natural aesthetics.
+              Read patient stories and visit Google Maps for the latest reviews and rating.
             </p>
           </div>
 
@@ -93,18 +89,9 @@ export default function TestimonialsPage({ onBack, onBookAppointment }) {
               minWidth: '220px'
             }}
           >
-            <div style={{ fontSize: '3.5rem', fontWeight: '800', color: '#FFDF9E', lineHeight: '1' }}>
-              5.0
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '4px', margin: '8px 0' }}>
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} size={18} fill="#FFDF9E" color="#FFDF9E" />
-              ))}
-            </div>
-            <span style={{ fontSize: '0.85rem', color: '#fff', opacity: 0.9 }}>100% Recommended</span>
             <div style={{ marginTop: '1.2rem' }}>
               <a
-                href="https://www.google.com/search?q=Dr+Aditi%27s+Dental+%26+Maxillofacial+Clinic"
+                href="https://maps.app.goo.gl/gV1kefn5Y7JUoU3w9"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-outline-gold"
@@ -116,7 +103,7 @@ export default function TestimonialsPage({ onBack, onBookAppointment }) {
                   gap: '6px'
                 }}
               >
-                <span>Write Google Review</span>
+                <span>View Google Reviews</span>
                 <ExternalLink size={14} />
               </a>
             </div>
