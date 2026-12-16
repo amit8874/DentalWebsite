@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
 import { ChevronRight, ArrowLeft, Phone, Calendar, Sparkles, HeartPulse, MessageCircle } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
+import { localTreatmentCopy } from '../data/localTreatmentCopy';
 import { OfferPlacementBanners } from './OfferSlots';
 
 export default function ServiceDetailPage({ serviceId, onSelectService, onBack, onBackHome, onBookService }) {
   const { treatmentsMap, servicesNavList, siteConfig } = useSiteData();
   const contact = siteConfig?.contactSettings || {};
   const treatment = treatmentsMap[serviceId];
+  const local = localTreatmentCopy.get(serviceId);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -152,10 +154,10 @@ export default function ServiceDetailPage({ serviceId, onSelectService, onBack, 
               <section className="treatment-hero-section">
                 <div className="container treatment-hero-grid">
                   <div className="treatment-hero-left">
-                    <h1 className="treatment-hero-title">{treatment.hero?.title || treatment.name}</h1>
-                    <p className="treatment-hero-subtitle">{treatment.hero?.subtitle || ''}</p>
+                    <h1 className="treatment-hero-title">{local?.heading || treatment.hero?.title || treatment.name}</h1>
+                    <p className="treatment-hero-subtitle">{local?.intro || treatment.hero?.subtitle || ''}</p>
                     <button onClick={handleBookingClick} className="btn-begin-journey" type="button">
-                      {treatment.hero?.ctaText || 'Begin Your Smile Journey'}
+                      {local ? 'Book a consultation' : treatment.hero?.ctaText || 'Begin Your Smile Journey'}
                     </button>
                   </div>
 
@@ -308,6 +310,22 @@ export default function ServiceDetailPage({ serviceId, onSelectService, onBack, 
                       </div>
                     </div>
                   </div>
+                </section>
+              )}
+
+              {local && (
+                <section className="container section-padding" aria-label="Treatment questions">
+                  {local.questions.map(([question, answer]) => (
+                    <div key={question}>
+                      <h2>{question}</h2>
+                      <p className="quote-text">{answer}</p>
+                    </div>
+                  ))}
+                  <p className="quote-text">
+                    <a href={local.related[0]}>{local.related[1]}</a>
+                    {' · '}
+                    <a href="/contact">Find the clinic in Gomti Nagar</a>
+                  </p>
                 </section>
               )}
 

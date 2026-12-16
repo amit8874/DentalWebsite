@@ -1,3 +1,4 @@
+import { localTreatmentCopy } from '../data/localTreatmentCopy.js';
 import { getHeroImageUrl } from './heroImages.js';
 
 export const SITE_ORIGIN = 'https://www.draditisdental.com';
@@ -32,8 +33,10 @@ export function getPageSeoMeta({
   if (page === 'treatment' && serviceId) {
     const treatment = treatments.find((t) => t.id === serviceId);
     if (treatment) {
-      const title = `${treatment.name} in Gomti Nagar, Lucknow | Dr. Aditi's Dental Clinic`;
+      const local = localTreatmentCopy.get(serviceId);
+      const title = local?.heading || `${treatment.name} in Gomti Nagar, Lucknow | Dr. Aditi's Dental Clinic`;
       const description =
+        local?.description ||
         treatment.cardFullDesc ||
         treatment.hero?.subtitle ||
         treatment.cardShortDesc ||
@@ -301,6 +304,7 @@ export function injectPageContent(html, { page, serviceId, siteConfig, treatment
   let heading;
   let description;
   let links = [];
+  let questions = [];
   const activeTreatments = treatments.filter((item) => item?.id && item.isActive !== false);
   const serviceLinks = (items) => items.map((item) => [
     `/treatment/${encodeURIComponent(item.id)}`, item.name
@@ -309,11 +313,14 @@ export function injectPageContent(html, { page, serviceId, siteConfig, treatment
   if (page === 'treatment') {
     const treatment = activeTreatments.find((item) => item.id === serviceId);
     if (!treatment) return html;
-    heading = treatment.hero?.title || treatment.name;
-    description = treatment.hero?.subtitle || treatment.cardFullDesc || treatment.cardShortDesc;
+    const local = localTreatmentCopy.get(serviceId);
+    heading = local?.heading || treatment.hero?.title || treatment.name;
+    description = local?.intro || treatment.hero?.subtitle || treatment.cardFullDesc || treatment.cardShortDesc;
+    questions = local?.questions || [];
     links = [
       ['/services', 'All dental treatments'],
-      ...serviceLinks(activeTreatments.filter((item) => item.id !== serviceId)),
+      ...serviceLinks(activeTreatments.filter((item) => item.id !== serviceId))
+        .map((link) => link[0] === local?.related[0] ? local.related : link),
       ['/contact', 'Contact the clinic']
     ];
   } else if (page === 'home' || page === 'services') {
@@ -343,7 +350,10 @@ export function injectPageContent(html, { page, serviceId, siteConfig, treatment
     `<li><a href="${escapeHtmlAttr(url)}">${escapeHtmlText(label)}</a></li>`
   ).join('');
   const summary = description ? `<p>${escapeHtmlText(description)}</p>` : '';
-  const content = `<main class="container section-padding"><h1>${escapeHtmlText(heading)}</h1>${summary}<ul>${items}</ul></main>`;
+  const answers = questions.map(([question, answer]) =>
+    `<h2>${escapeHtmlText(question)}</h2><p>${escapeHtmlText(answer)}</p>`
+  ).join('');
+  const content = `<main class="container section-padding"><h1>${escapeHtmlText(heading)}</h1>${summary}${answers}<ul>${items}</ul></main>`;
   return html.replace(
     /<!--page-content-->[\s\S]*?<!--\/page-content-->/,
     () => `<!--page-content-->${content}<!--/page-content-->`
