@@ -65,7 +65,8 @@ for (const r of routesToPrerender) {
   const html = injectPageContent(injectSeoIntoHtml(baseHtml, meta), {
     ...r,
     siteConfig: defaultSiteConfig,
-    treatments: defaultTreatments
+    treatments: defaultTreatments,
+    blogs: blogsData
   });
   const targetFile =
     r.routePath === '/'

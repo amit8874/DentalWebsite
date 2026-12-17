@@ -14,10 +14,11 @@ import {
   Stethoscope,
   ArrowLeft
 } from 'lucide-react';
+import { blogTreatmentLinks } from '../data/blogTreatmentLinks.js';
 import { useSiteData } from '../context/SiteDataContext';
 
 export default function BlogModal({ blog, isOpen, onClose, onBookAppointment }) {
-  const { siteConfig } = useSiteData();
+  const { siteConfig, treatmentsMap } = useSiteData();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -72,6 +73,8 @@ export default function BlogModal({ blog, isOpen, onClose, onBookAppointment }) 
 
   const highlights = Array.isArray(blog.caseHighlights) ? blog.caseHighlights : [];
   const content = blog.content || {};
+  const related = blogTreatmentLinks.get(blog.id || blog._id);
+  const relatedTreatment = related ? treatmentsMap[related[0]] : null;
   const diagnosisList = Array.isArray(content.diagnosis) ? content.diagnosis : [];
   const treatmentSteps = Array.isArray(content.treatmentSteps) ? content.treatmentSteps : [];
   const postCareAdvice = Array.isArray(content.postCareAdvice) ? content.postCareAdvice : [];
@@ -282,6 +285,13 @@ export default function BlogModal({ blog, isOpen, onClose, onBookAppointment }) 
                 </div>
               )}
             </div>
+
+            {relatedTreatment && relatedTreatment.isActive !== false && (
+              <div className="blog-content-section">
+                <h2 className="blog-section-heading">Related treatment</h2>
+                <p className="blog-body-text"><a href={`/treatment/${related[0]}`}>{related[1]}</a></p>
+              </div>
+            )}
 
             <div className="blog-modal-cta-card">
               <div className="cta-card-content">
