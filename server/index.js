@@ -112,7 +112,8 @@ if (fs.existsSync(DIST_DIR)) {
       const html = injectPageContent(injectSeoIntoHtml(indexTemplate, meta), {
         ...resolved,
         siteConfig,
-        treatments
+        treatments,
+        blogs
       });
       res.status(resolved.page === 'not-found' ? 404 : 200).type('html').send(html);
     } catch (err) {

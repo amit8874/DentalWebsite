@@ -1,3 +1,4 @@
+import { blogTreatmentLinks } from '../data/blogTreatmentLinks.js';
 import { localTreatmentCopy } from '../data/localTreatmentCopy.js';
 import { getHeroImageUrl } from './heroImages.js';
 
@@ -299,7 +300,7 @@ export function injectSeoIntoHtml(html, meta) {
  * Serve readable clinic and treatment content before React loads.
  * The copy and links use the same data as the interactive pages.
  */
-export function injectPageContent(html, { page, serviceId, siteConfig, treatments = [] }) {
+export function injectPageContent(html, { page, serviceId, blogId, siteConfig, treatments = [], blogs = [] }) {
   html = html.replace(/<!--hero-preload-->[\s\S]*?<!--\/hero-preload-->/, '<!--hero-preload--><!--/hero-preload-->');
   let heading;
   let description;
@@ -309,6 +310,9 @@ export function injectPageContent(html, { page, serviceId, siteConfig, treatment
   const serviceLinks = (items) => items.map((item) => [
     `/treatment/${encodeURIComponent(item.id)}`, item.name
   ]);
+
+  const article = page === 'blog' && blogId ? blogs.find((blog) => blog.id === blogId || blog._id === blogId) : null;
+  const related = article && blogTreatmentLinks.get(article.id || article._id);
 
   if (page === 'treatment') {
     const treatment = activeTreatments.find((item) => item.id === serviceId);
@@ -338,6 +342,13 @@ export function injectPageContent(html, { page, serviceId, siteConfig, treatment
     description = page === 'home' ? hero?.description : siteConfig?.pageHeaders?.servicesDesc;
     links = [...serviceLinks(activeTreatments), ['/contact', 'Contact the clinic']];
     if (page === 'home') links.unshift(['/services', 'All dental treatments']);
+  } else if (related) {
+    const [treatmentId, label] = related;
+    heading = article.title;
+    description = article.content?.introduction || article.excerpt || article.subtitle;
+    if (activeTreatments.some((treatment) => treatment.id === treatmentId)) {
+      links = [[`/treatment/${treatmentId}`, label]];
+    }
   } else if (page === 'not-found') {
     heading = 'Page not found';
     description = 'The page you requested could not be found.';
