@@ -29,7 +29,17 @@ export function createWebhook(env = process.env, fetcher = fetch) {
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(8000),
       });
-      if (!response.ok) throw new Error('WhatsApp rejected the reply');
+      if (!response.ok) {
+        const details = await response.json().catch(() => ({}));
+        const { code, error_subcode: subcode } = details.error ?? {};
+        console.warn('WhatsApp Graph API rejected sandbox reply', {
+          status: response.status,
+          code: Number.isInteger(code) ? code : undefined,
+          subcode: Number.isInteger(subcode) ? subcode : undefined,
+        });
+        throw new Error('WhatsApp rejected the reply');
+      }
+      console.info('WhatsApp accepted sandbox reply', { type: payload.type });
       seen.set(inboundId, now + 24 * 60 * 60 * 1000);
     })();
     pending.set(inboundId, sending);
@@ -72,7 +82,10 @@ export function createWebhook(env = process.env, fetcher = fetch) {
       }
       const body = Buffer.concat(parts);
       const signature = 'sha256=' + createHmac('sha256', secret).update(body).digest('hex');
-      if (!matches(request.headers['x-hub-signature-256'], signature)) return finish(401);
+      if (!matches(request.headers['x-hub-signature-256'], signature)) {
+        console.warn('WhatsApp webhook signature validation failed');
+        return finish(401);
+      }
       event = JSON.parse(body.toString('utf8'));
       if (!event || typeof event !== 'object' || Array.isArray(event)) return finish(400);
     } catch {
@@ -80,6 +93,7 @@ export function createWebhook(env = process.env, fetcher = fetch) {
     }
     try {
       const replies = await buildSandboxReplies(event, { testPhoneId, testRecipient, classify });
+      console.info('Verified WhatsApp webhook', { sandboxReplies: replies.length });
       for (const message of replies) await sendOnce(message);
       return finish(200);
     } catch {
