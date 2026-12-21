@@ -1,7 +1,6 @@
 import express from 'express';
-import {
-  chatReply, classifyClinicQuestion, clinicChatMaxLength, localChatReply
-} from '../services/clinicChat.js';
+import { classifyClinicQuestion } from '../services/clinicChat.js';
+import { clinicChatMaxLength, fallbackChatReply, localChatReply } from '../../src/data/clinicChatReplies.js';
 
 export function createClinicChatRouter(env = process.env, fetcher = fetch) {
   const router = express.Router();
@@ -31,8 +30,8 @@ export function createClinicChatRouter(env = process.env, fetcher = fetch) {
     const immediate = localChatReply(message, language);
     if (immediate) return res.json(immediate);
 
-    const unavailable = chatReply(/\p{Script=Devanagari}/u.test(message) ? 'hi' : language, ['unavailable']);
-    if (!key) return res.status(503).json(unavailable);
+    const fallback = () => fallbackChatReply(message, language);
+    if (!key) return res.status(503).json(fallback());
 
     const now = Date.now();
     for (const limit of limits) {
@@ -42,17 +41,20 @@ export function createClinicChatRouter(env = process.env, fetcher = fetch) {
       }
       if (limit.used >= limit.max) {
         return res.set('Retry-After', String(Math.ceil((limit.resetsAt - now) / 1000)))
-          .status(429).json(unavailable);
+          .status(429).json(fallback());
       }
     }
     for (const limit of limits) limit.used += 1;
 
     try {
       return res.json(await classifyClinicQuestion(message, { key, model, language, fetcher }));
-    } catch {
-      // Patient text and upstream error bodies must stay out of app logs.
-      console.warn('Clinic website chat could not classify a request.');
-      return res.status(503).json(unavailable);
+    } catch (error) {
+      // Record a bounded reason without patient text or the provider response body.
+      const reason = error.name === 'TimeoutError' ? 'timeout'
+        : /^OpenAI HTTP \d{3}$/.test(error.message) ? error.message
+        : 'network or invalid response';
+      console.warn('Clinic website chat used a fallback:', reason);
+      return res.status(503).json(fallback());
     }
   });
 
