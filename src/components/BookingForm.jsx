@@ -3,6 +3,7 @@ import { CalendarCheck, ChevronRight } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { api } from '../utils/api';
 import { saveLastBooking } from '../utils/bookingStorage';
+import { clinicBookingUrl } from '../data/clinicBooking';
 
 export default function BookingForm({ sourcePage = 'website', requestedService, onSuccess }) {
   const { siteConfig, treatments } = useSiteData();
@@ -324,7 +325,7 @@ export default function BookingForm({ sourcePage = 'website', requestedService, 
                 <span className="banner-or">OR</span>
                 <p className="banner-text">Prefer immediate booking? Book instantly using our scheduler:</p>
                 <a
-                  href="https://cloud.pappyjoe.com/widget/index/AmAJPQViVWRfOVY7VmBaNA%3D%3D"
+                  href={clinicBookingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-outline btn-direct-link"

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { initDatabase, getSiteConfig, listCollection } from './db/store.js';
 import authRoutes from './routes/auth.js';
 import publicRoutes from './routes/public.js';
+import { createClinicChatRouter } from './routes/clinicChat.js';
 import adminRoutes from './routes/admin.js';
 import { resolveRoute } from '../src/utils/routing.js';
 import {
@@ -25,6 +26,7 @@ const PUBLIC_UPLOADS_DIR = path.join(ROOT_DIR, 'public', 'uploads');
 const app = express();
 const PORT = Number(process.env.PORT || 5050);
 
+app.use('/api/public/clinic-chat', createClinicChatRouter());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));

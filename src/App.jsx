@@ -23,6 +23,7 @@ const TestimonialsPage = lazy(() => import('./components/TestimonialsPage'));
 const ContactPage = lazy(() => import('./components/ContactPage'));
 const ThankYouPage = lazy(() => import('./components/ThankYouPage'));
 const FloatingWhatsApp = lazy(() => import('./components/FloatingWhatsApp'));
+const ClinicChat = lazy(() => import('./components/ClinicChat'));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel'));
 
 function scrollToSectionId(selector, behavior = 'smooth') {
@@ -353,6 +354,7 @@ export default function App() {
       </Suspense>
       <Suspense fallback={null}>
         <FloatingWhatsApp desktopOnly={currentPage === 'treatment'} />
+        {(currentPage === 'home' || currentPage === 'treatment') && <ClinicChat />}
       </Suspense>
     </>
   );

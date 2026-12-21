@@ -1,0 +1,254 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { CalendarDays, MessageCircle, Phone, Send, X } from 'lucide-react';
+import { clinicBookingUrl } from '../data/clinicBooking';
+import { defaultSiteConfig } from '../data/defaultSiteConfig';
+import './ClinicChat.css';
+
+const copy = {
+  en: {
+    launcher: 'Chat with the clinic',
+    title: 'Clinic assistant',
+    welcome: 'Hello! How can we help?',
+    booking: 'Book an appointment',
+    ask: 'Ask a question',
+    reception: 'Talk to reception',
+    handoff: 'Call or open WhatsApp to speak directly with reception.',
+    call: 'Call reception',
+    whatsapp: 'WhatsApp reception',
+    directions: 'Get directions',
+    services: 'View treatments',
+    implant: 'About dental implants',
+    root_canal: 'About root canal treatment',
+    crown: 'About dental crowns',
+    denture: 'About dentures',
+    eye: 'About custom eye prostheses',
+    privacy: 'Typed questions are processed by Render and OpenAI. Please leave out names, contact details and medical records.',
+    message: 'Your question',
+    placeholder: 'Type your clinic question…',
+    waiting: 'Finding an answer…',
+    unavailable: 'Chat replies are temporarily unavailable. You can still book online or speak with reception.',
+    close: 'Close clinic chat',
+    send: 'Send question'
+  },
+  hi: {
+    launcher: 'क्लिनिक से चैट करें',
+    title: 'क्लिनिक सहायक',
+    welcome: 'नमस्ते! हम आपकी कैसे मदद कर सकते हैं?',
+    booking: 'अपॉइंटमेंट बुक करें',
+    ask: 'सवाल पूछें',
+    reception: 'रिसेप्शन से बात करें',
+    handoff: 'रिसेप्शन से सीधे बात करने के लिए कॉल करें या WhatsApp खोलें।',
+    call: 'रिसेप्शन को कॉल करें',
+    whatsapp: 'रिसेप्शन को WhatsApp करें',
+    directions: 'रास्ता देखें',
+    services: 'सभी उपचार देखें',
+    implant: 'डेंटल इम्प्लांट के बारे में',
+    root_canal: 'रूट कैनाल उपचार के बारे में',
+    crown: 'डेंटल क्राउन के बारे में',
+    denture: 'डेंचर के बारे में',
+    eye: 'कस्टम कृत्रिम आँख के बारे में',
+    privacy: 'आपके लिखे सवाल Render और OpenAI के ज़रिए प्रोसेस होते हैं। कृपया अपना नाम, संपर्क विवरण या मेडिकल रिकॉर्ड साझा न करें।',
+    message: 'आपका सवाल',
+    placeholder: 'क्लिनिक के बारे में अपना सवाल लिखें…',
+    waiting: 'जवाब ढूँढ रहे हैं…',
+    unavailable: 'चैट का जवाब अभी उपलब्ध नहीं है। आप ऑनलाइन अपॉइंटमेंट ले सकते हैं या रिसेप्शन से बात कर सकते हैं।',
+    close: 'क्लिनिक चैट बंद करें',
+    send: 'सवाल भेजें'
+  }
+};
+
+const linkTargets = {
+  directions: 'https://maps.app.goo.gl/gV1kefn5Y7JUoU3w9',
+  services: '/services',
+  implant: '/treatment/dental-implant',
+  root_canal: '/treatment/root-canal',
+  crown: '/treatment/dental-crowns',
+  denture: '/treatment/dentures',
+  eye: '/treatment/maxillofacial-surgery'
+};
+
+function ReceptionLinks({ labels }) {
+  const { contactSettings, floatingWhatsApp } = defaultSiteConfig;
+  return (
+    <div className="clinic-chat-links">
+      <a href={contactSettings.phoneHref}><Phone size={16} aria-hidden />{labels.call}</a>
+      <a href={`https://wa.me/${floatingWhatsApp.whatsappNumber}`} target="_blank" rel="noopener noreferrer">
+        <MessageCircle size={16} aria-hidden />{labels.whatsapp}
+      </a>
+    </div>
+  );
+}
+
+function BookingLink({ label }) {
+  return (
+    <a
+      href={clinicBookingUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => window.dataLayer?.push({ event: 'clinic_chat_booking_click' })}
+    >
+      <CalendarDays size={16} aria-hidden />{label}
+    </a>
+  );
+}
+
+function ReplyActions({ actions, labels }) {
+  return actions.map(action => {
+    if (action === 'booking') return <div className="clinic-chat-links" key={action}><BookingLink label={labels.booking} /></div>;
+    if (action === 'reception') return <ReceptionLinks key={action} labels={labels} />;
+    if (!Object.hasOwn(linkTargets, action)) return null;
+    const href = linkTargets[action];
+    return (
+      <div className="clinic-chat-links" key={action}>
+        <a href={href} target={action === 'directions' ? '_blank' : undefined}
+          rel={action === 'directions' ? 'noopener noreferrer' : undefined}>{labels[action]}</a>
+      </div>
+    );
+  });
+}
+
+export default function ClinicChat() {
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState(null);
+  const [language, setLanguage] = useState('en');
+  const [message, setMessage] = useState('');
+  const [exchange, setExchange] = useState(null);
+  const [waiting, setWaiting] = useState(false);
+  const launcher = useRef(null);
+  const heading = useRef(null);
+  const input = useRef(null);
+  const answer = useRef(null);
+  const pending = useRef(null);
+  const labels = copy[language];
+
+  useEffect(() => {
+    if (open) heading.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (mode === 'question') input.current?.focus();
+    if (mode === 'reception') answer.current?.focus();
+  }, [mode, open]);
+
+  useEffect(() => () => pending.current?.abort(), []);
+
+  function closeChat() {
+    pending.current?.abort();
+    pending.current = null;
+    setWaiting(false);
+    setMode(null);
+    setMessage('');
+    setExchange(null);
+    setOpen(false);
+    launcher.current?.focus();
+  }
+
+  async function submitQuestion(event) {
+    event.preventDefault();
+    const question = message.trim();
+    if (!question || pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    const replyLanguage = /\p{Script=Devanagari}/u.test(question) ? 'hi' : language;
+    const fallback = { language: replyLanguage, text: copy[replyLanguage].unavailable, actions: ['reception'] };
+    let reply = fallback;
+    setExchange({ question, reply: null });
+    setMessage('');
+    setWaiting(true);
+    try {
+      const response = await fetch('/api/public/clinic-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit',
+        body: JSON.stringify({ message: question, language }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])
+      });
+      const data = await response.json();
+      if (typeof data?.text === 'string' && ['en', 'hi'].includes(data.language) && Array.isArray(data.actions)) {
+        reply = data;
+      }
+    } catch {
+      // The booking and reception links remain available when the request fails.
+    }
+    if (pending.current !== controller) return;
+    pending.current = null;
+    setExchange({ question, reply });
+    setWaiting(false);
+  }
+
+  return (
+    <aside className="clinic-chat" lang={language}
+      onKeyDown={event => { if (open && event.key === 'Escape') closeChat(); }}>
+      <section id="clinic-chat-panel" className="clinic-chat-panel" role="dialog"
+        aria-labelledby="clinic-chat-title" hidden={!open}>
+        <header className="clinic-chat-header">
+          <h2 id="clinic-chat-title" ref={heading} tabIndex={-1}>{labels.title}</h2>
+          <button className="clinic-chat-close" type="button" onClick={closeChat} aria-label={labels.close}>
+            <X size={20} aria-hidden />
+          </button>
+        </header>
+        {open && (
+          <div className="clinic-chat-content">
+            <div className="clinic-chat-intro">
+              <p>{labels.welcome}</p>
+              <div className="clinic-chat-languages">
+                <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
+                <button type="button" lang="hi" aria-pressed={language === 'hi'} onClick={() => setLanguage('hi')}>हिन्दी</button>
+              </div>
+            </div>
+            <div className="clinic-chat-links">
+              <BookingLink label={labels.booking} />
+              <button type="button" onClick={() => setMode('question')} aria-pressed={mode === 'question'}>
+                <MessageCircle size={16} aria-hidden />{labels.ask}
+              </button>
+              <button type="button" onClick={() => setMode('reception')} aria-pressed={mode === 'reception'}>
+                <Phone size={16} aria-hidden />{labels.reception}
+              </button>
+            </div>
+            {mode === 'reception' && (
+              <div className="clinic-chat-reply">
+                <p ref={answer} tabIndex={-1}>{labels.handoff}</p>
+                <ReceptionLinks labels={labels} />
+              </div>
+            )}
+            {mode === 'question' && (
+              <>
+                <div className="clinic-chat-exchange" aria-live="polite" aria-atomic="false">
+                  {exchange && <p className="clinic-chat-question" lang={/\p{Script=Devanagari}/u.test(exchange.question) ? 'hi' : 'en'}>{exchange.question}</p>}
+                  {waiting && <p role="status">{labels.waiting}</p>}
+                  {exchange?.reply && (
+                    <div className="clinic-chat-reply" lang={exchange.reply.language}>
+                      <p>{exchange.reply.text}</p>
+                      <ReplyActions actions={exchange.reply.actions} labels={copy[exchange.reply.language]} />
+                    </div>
+                  )}
+                </div>
+                <p className="clinic-chat-privacy" id="clinic-chat-privacy">{labels.privacy}</p>
+                <form className="clinic-chat-form" onSubmit={submitQuestion}>
+                  <input
+                    ref={input}
+                    aria-label={labels.message}
+                    aria-describedby="clinic-chat-privacy"
+                    placeholder={labels.placeholder}
+                    type="text"
+                    maxLength={400}
+                    autoComplete="off"
+                    value={message}
+                    onChange={event => setMessage(event.target.value)}
+                  />
+                  <button type="submit" aria-label={labels.send} disabled={waiting || !message.trim()}>
+                    <Send size={19} aria-hidden />
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        )}
+      </section>
+      <button ref={launcher} className="clinic-chat-launcher" type="button" aria-expanded={open}
+        aria-controls="clinic-chat-panel" onClick={() => open ? closeChat() : setOpen(true)}>
+        <MessageCircle size={22} aria-hidden />{labels.launcher}
+      </button>
+    </aside>
+  );
+}
