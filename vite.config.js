@@ -9,6 +9,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/api/public/clinic-chat': {
+        target: `http://localhost:${apiPort}`
+      },
       '/api': {
         target: `http://localhost:${apiPort}`,
         changeOrigin: true

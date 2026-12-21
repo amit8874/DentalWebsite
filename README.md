@@ -14,3 +14,19 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the Oxlint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+
+## Website clinic assistant
+
+The home and treatment pages use the website server's same-origin chat endpoint.
+On the existing Render **website** service, set the server-side `OPENAI_API_KEY`
+from the clinic's OpenAI project and optionally set `OPENAI_MODEL` to the same
+Structured Outputs-compatible model used there. The default is `gpt-4.1-mini`.
+Environment variables on the separate WhatsApp service are scoped to that service.
+The website uses no Meta credentials. The booking and reception links work even
+if AI configuration or the provider is unavailable.
+
+Chat uses one short question per request, without sending the UI's prior
+messages or attaching the visitor's contact information. OpenAI classifies the
+question; the site displays a clinic-controlled English or Hindi answer.
+`clinic_chat_booking_click` measures an outbound click, which cannot establish
+that PappyJoe confirmed a booking.
