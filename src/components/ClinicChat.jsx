@@ -278,8 +278,12 @@ export default function ClinicChat() {
         )}
       </section>
       <button ref={launcher} className="clinic-chat-launcher" type="button" aria-expanded={open}
-        aria-controls="clinic-chat-panel" aria-label={labels.launcher} onClick={() => open ? closeChat() : setOpen(true)}>
-        <DantikaAvatar />{labels.title}
+        aria-controls="clinic-chat-panel" onClick={() => open ? closeChat() : setOpen(true)}>
+        <span className="clinic-chat-launcher-icon" aria-hidden="true">
+          <DantikaAvatar />
+          <span className="clinic-chat-launcher-bubble"><MessageCircle size={13} /></span>
+        </span>
+        {labels.launcher}
       </button>
     </aside>
   );
