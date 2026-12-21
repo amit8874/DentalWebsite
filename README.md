@@ -28,5 +28,11 @@ if AI configuration or the provider is unavailable.
 Chat uses one short question per request, without sending the UI's prior
 messages or attaching the visitor's contact information. OpenAI classifies the
 question; the site displays a clinic-controlled English or Hindi answer.
-`clinic_chat_booking_click` measures an outbound click, which cannot establish
-that PappyJoe confirmed a booking.
+The website's GA4 stream measures three chatbot actions:
+
+- `clinic_chat_booking_click` when a visitor opens the PappyJoe scheduler.
+- `clinic_chat_reception_phone_click` when a visitor uses the call link.
+- `clinic_chat_reception_whatsapp_click` when a visitor opens the reception WhatsApp link.
+
+These are click events. Confirm appointments from PappyJoe and report them
+separately. Chat text and visitor contact details are not sent with these events.

@@ -67,12 +67,23 @@ const linkTargets = {
   eye: '/treatment/maxillofacial-surgery'
 };
 
+function trackChatClick(eventName) {
+  window.gtag?.('event', eventName, { send_to: 'G-V0BLS230GR' });
+}
+
 function ReceptionLinks({ labels }) {
   const { contactSettings, floatingWhatsApp } = defaultSiteConfig;
   return (
     <div className="clinic-chat-links">
-      <a href={contactSettings.phoneHref}><Phone size={16} aria-hidden />{labels.call}</a>
-      <a href={`https://wa.me/${floatingWhatsApp.whatsappNumber}`} target="_blank" rel="noopener noreferrer">
+      <a href={contactSettings.phoneHref} onClick={() => trackChatClick('clinic_chat_reception_phone_click')}>
+        <Phone size={16} aria-hidden />{labels.call}
+      </a>
+      <a
+        href={`https://wa.me/${floatingWhatsApp.whatsappNumber}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => trackChatClick('clinic_chat_reception_whatsapp_click')}
+      >
         <MessageCircle size={16} aria-hidden />{labels.whatsapp}
       </a>
     </div>
@@ -85,7 +96,7 @@ function BookingLink({ label }) {
       href={clinicBookingUrl}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => window.dataLayer?.push({ event: 'clinic_chat_booking_click' })}
+      onClick={() => trackChatClick('clinic_chat_booking_click')}
     >
       <CalendarDays size={16} aria-hidden />{label}
     </a>
