@@ -43,6 +43,19 @@
   box-shadow: 0 4px 16px #38251b33;
 }
 
+.clinic-chat-launcher {
+  padding: 0.25rem 0.95rem 0.25rem 0.3rem;
+  font-weight: 700;
+}
+
+.clinic-chat-avatar {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
 .clinic-chat-panel {
   display: flex;
   flex-direction: column;
@@ -68,9 +81,16 @@
 }
 
 .clinic-chat-header {
+  flex: none;
   padding: 0.45rem 0.75rem 0.45rem 1rem;
   border-bottom: 1px solid var(--chat-border);
   background: #f2e8d8;
+}
+
+.clinic-chat-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .clinic-chat-header h2 {
@@ -91,6 +111,7 @@
 }
 
 .clinic-chat-content {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.85rem;
@@ -157,8 +178,14 @@
   background: #f6f3ec;
 }
 
+.clinic-chat-composer {
+  flex: none;
+  padding: 0.55rem 0.85rem 0.75rem;
+  border-top: 1px solid var(--chat-border);
+}
+
 .clinic-chat .clinic-chat-privacy {
-  margin: 0.65rem 0 0.45rem;
+  margin: 0 0 0.45rem;
   color: #594c42;
   font-size: 0.79rem;
 }
