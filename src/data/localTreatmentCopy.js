@@ -18,5 +18,25 @@ export const localTreatmentCopy = new Map([
       ['What affects the timeline and cost?', 'The number of missing teeth, whether bone grafting is needed, and the type of final restoration affect the plan. Implant treatment typically involves several stages, including time for healing before the final tooth is fitted. Ask for a written estimate after assessment.']
     ],
     related: ['/treatment/dentures', 'Dentures and other tooth replacement options']
+  }],
+  ['dental-crowns', {
+    heading: 'Dental Crowns in Gomti Nagar, Lucknow',
+    intro: 'Visit Dr. Aditi Mishra in Vivek Khand 2 to discuss protecting a cracked or weakened tooth with a dental crown, also called a tooth cap.',
+    description: 'Discuss dental crowns and tooth caps in Gomti Nagar, Lucknow, with Dr. Aditi Mishra. Learn when a crown may help and what affects your estimate.',
+    questions: [
+      ['Will I need a crown after a root canal?', 'That depends on which tooth was treated, how much healthy tooth remains and how much pressure the tooth takes when you bite. The dentist can explain whether a crown, a filling or another restoration suits the tooth.'],
+      ['What affects the cost of a dental crown?', 'The estimate depends on the crown material and any work needed to prepare the tooth. At the consultation, ask about material choices, how many visits to plan for and what the estimate includes.']
+    ],
+    related: ['/treatment/root-canal', 'Root canal treatment and protecting the tooth afterward']
+  }],
+  ['dentures', {
+    heading: 'Full and Partial Dentures in Gomti Nagar, Lucknow',
+    intro: 'See prosthodontist Dr. Aditi Mishra in Vivek Khand 2 to discuss replacing missing teeth with dentures or to have the fit of an existing denture checked.',
+    description: 'Explore full and partial dentures in Gomti Nagar, Lucknow, with Dr. Aditi Mishra. Book a consultation for new dentures or a loose denture.',
+    questions: [
+      ['What is the difference between full and partial dentures?', 'A full denture replaces all the teeth in the upper or lower jaw. A partial denture replaces one or more missing teeth when some natural teeth remain. An examination helps decide which options suit your mouth.'],
+      ['Can my loose denture be adjusted?', 'The fit can change over time as your gums and jaw change shape. Bring your current denture to the consultation so the dentist can assess whether an adjustment, a reline or a replacement may help.']
+    ],
+    related: ['/treatment/dental-implant', 'Dental implants and support for loose dentures']
   }]
 ]);
