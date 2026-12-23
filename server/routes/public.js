@@ -8,6 +8,7 @@ import {
 } from '../db/store.js';
 import { isCloudinaryConfigured } from '../services/cloudinaryService.js';
 import { isEmailConfigured, sendAppointmentEmails } from '../services/emailService.js';
+import { normalizeBookingAttribution } from '../../src/utils/bookingAttribution.js';
 
 const router = express.Router();
 
@@ -61,7 +62,7 @@ router.get('/bootstrap', async (req, res) => {
 
 router.post('/appointments', async (req, res) => {
   try {
-    const { name, phone, email, service, serviceLabel, preferredDate, timeSlot, notes, sourcePage } =
+    const { name, phone, email, service, serviceLabel, preferredDate, timeSlot, notes, sourcePage, attribution } =
       req.body || {};
 
     if (!name || !String(name).trim()) {
@@ -82,6 +83,7 @@ router.post('/appointments', async (req, res) => {
       timeSlot: timeSlot || '10:00-14:00',
       notes: String(notes || '').trim(),
       sourcePage: sourcePage || 'website',
+      attribution: normalizeBookingAttribution(attribution),
       status: 'new',
       adminNotes: ''
     });

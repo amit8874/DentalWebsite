@@ -3,6 +3,7 @@ import { CalendarCheck, ChevronRight } from 'lucide-react';
 import { useSiteData } from '../context/SiteDataContext';
 import { api } from '../utils/api';
 import { saveLastBooking } from '../utils/bookingStorage';
+import { readBookingAttribution } from '../utils/bookingAttribution';
 import { clinicBookingUrl } from '../data/clinicBooking';
 
 export default function BookingForm({ sourcePage = 'website', requestedService, onSuccess }) {
@@ -115,7 +116,8 @@ export default function BookingForm({ sourcePage = 'website', requestedService, 
         preferredDate: formData.date,
         timeSlot: formData.timeSlot,
         notes: formData.notes.trim(),
-        sourcePage
+        sourcePage,
+        attribution: readBookingAttribution()
       });
 
       if (response?.ok !== true) throw new Error('The clinic could not confirm receipt of your request.');
