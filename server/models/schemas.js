@@ -189,6 +189,13 @@ const TestimonialSchema = new Schema(
   { timestamps: true }
 );
 
+const BookingAttributionSchema = new Schema({
+  source: String,
+  medium: String,
+  campaign: String,
+  campaignId: String
+}, { _id: false });
+
 const AppointmentSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -200,6 +207,7 @@ const AppointmentSchema = new Schema(
     timeSlot: { type: String, default: '10:00-14:00' },
     notes: { type: String, default: '' },
     sourcePage: { type: String, default: 'website' },
+    attribution: BookingAttributionSchema,
     status: {
       type: String,
       enum: ['new', 'confirmed', 'completed', 'cancelled'],

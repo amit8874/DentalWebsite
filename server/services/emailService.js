@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { formatBookingAttribution } from '../../src/utils/bookingAttribution.js';
 
 const TIME_SLOT_LABELS = {
   '10:00-14:00': 'Morning (10:00 AM - 02:00 PM)',
@@ -59,6 +60,11 @@ function buildDoctorEmailContent(appointment) {
   const safeSlot = escapeHtml(formatTimeSlot(appointment.timeSlot));
   const safeNotes = appointment.notes ? escapeHtml(appointment.notes) : 'None';
   const safeSource = escapeHtml(appointment.sourcePage || 'website');
+  const { channel, campaign } = formatBookingAttribution(appointment.attribution);
+  const attributionRows = [
+    ['Traffic source', channel],
+    ['Campaign', campaign]
+  ].filter(([, value]) => value);
 
   const text = [
     'New Appointment Request',
@@ -70,7 +76,8 @@ function buildDoctorEmailContent(appointment) {
     `Preferred Date: ${appointment.preferredDate || 'Not specified'}`,
     `Preferred Slot: ${formatTimeSlot(appointment.timeSlot)}`,
     `Notes / Symptoms: ${appointment.notes || 'None'}`,
-    `Submitted From: ${appointment.sourcePage || 'website'}`
+    `Submitted From: ${appointment.sourcePage || 'website'}`,
+    ...attributionRows.map(([label, value]) => `${label}: ${value}`)
   ].join('\n');
 
   const html = `
@@ -113,6 +120,12 @@ function buildDoctorEmailContent(appointment) {
             <td style="padding: 8px 0; font-weight: bold; color: #4b5563;">Source Page:</td>
             <td style="padding: 8px 0;">${safeSource}</td>
           </tr>
+          ${attributionRows.map(([label, value]) => `
+            <tr>
+              <td style="padding: 8px 0; font-weight: bold; color: #4b5563;">${label}:</td>
+              <td style="padding: 8px 0;">${escapeHtml(value)}</td>
+            </tr>
+          `).join('')}
         </table>
       </div>
     </div>

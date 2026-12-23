@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Phone, MessageCircle, Trash2, Search, Calendar, Clock, Save } from 'lucide-react';
 import { api } from '../../utils/api';
+import { formatBookingAttribution } from '../../utils/bookingAttribution';
 
 const STATUS_OPTIONS = [
   { value: 'new', label: 'New', color: '#B45309', bg: '#FEF3C7' },
@@ -113,6 +114,7 @@ export default function AppointmentsManager({ items = [], onReload, notify }) {
             const statusMeta =
               STATUS_OPTIONS.find((s) => s.value === appt.status) || STATUS_OPTIONS[0];
             const cleanPhone = String(appt.phone || '').replace(/[^0-9]/g, '');
+            const { channel, campaign } = formatBookingAttribution(appt.attribution);
             const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
 
             return (
@@ -177,6 +179,13 @@ export default function AppointmentsManager({ items = [], onReload, notify }) {
                     </button>
                   </div>
                 </div>
+
+                {(channel || campaign) && (
+                  <div className="adm-appt-patient-notes">
+                    {channel && <div><strong>Traffic source:</strong> {channel}</div>}
+                    {campaign && <div><strong>Campaign:</strong> {campaign}</div>}
+                  </div>
+                )}
 
                 {appt.notes && (
                   <div className="adm-appt-patient-notes">

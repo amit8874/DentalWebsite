@@ -4,6 +4,9 @@ import './index.css';
 import './styles/adminAndCms.css';
 import App from './App.jsx';
 import { SiteDataProvider } from './context/SiteDataContext.jsx';
+import { initializeBookingAttribution } from './utils/bookingAttribution.js';
+
+initializeBookingAttribution();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
