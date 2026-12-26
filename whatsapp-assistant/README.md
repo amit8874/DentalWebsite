@@ -60,3 +60,28 @@ enter the same verify token, and subscribe to `messages`. From the verified
 recipient, send `Hi`, tap **Book an appointment**, and open the link. Then send
 a fictional question about clinic hours and location. This sandbox forwards
 test text to OpenAI only from the configured recipient. Use fictional input.
+
+## Reception-number pilot
+
+Enable the pilot only after the clinic number is connected in Meta and this
+app is subscribed to that WhatsApp Business Account. Keep the Render service
+on one instance during the pilot. Add the following Render environment values.
+
+| Variable | Value |
+| --- | --- |
+| `META_PILOT_ENABLED` | `true` to switch from the sandbox to the pilot |
+| `META_PILOT_WABA_ID` | Clinic WhatsApp Business Account ID |
+| `META_PILOT_PHONE_ID` | ID of the connected clinic phone number |
+| `META_PILOT_SENDER` | The single designated test sender, in digits with country code |
+| `META_PILOT_ACCESS_TOKEN` | A token with messaging access to the clinic number |
+
+Keep the existing webhook verification and OpenAI settings. The pilot rejects
+messages from every other sender before considering an AI request, and it
+ignores delivery statuses and WhatsApp Business app echoes. The sandbox reply
+route is inactive during the pilot to prevent the two test numbers replying to
+one another. The names and contents of conversations are not logged.
+
+Send a fictional question from the designated test sender. Check for the
+`[AI pilot]` reply, then have reception send `Reception test confirmed` from
+the WhatsApp Business app in the same chat. To disable the pilot, remove
+`META_PILOT_ENABLED` and redeploy to restore sandbox routing.
