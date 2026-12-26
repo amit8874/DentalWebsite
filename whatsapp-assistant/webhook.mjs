@@ -6,14 +6,22 @@ import { buildSandboxReplies } from './sandbox.mjs';
 
 export function createWebhook(env = process.env, fetcher = fetch) {
   const {
-    META_APP_SECRET: secret, META_VERIFY_TOKEN: verifyToken, META_ACCESS_TOKEN: token,
-    META_TEST_PHONE_ID: testPhoneId, META_TEST_RECIPIENT: testRecipient,
+    META_APP_SECRET: secret, META_VERIFY_TOKEN: verifyToken, META_ACCESS_TOKEN,
+    META_TEST_PHONE_ID, META_TEST_RECIPIENT,
+    META_PILOT_ENABLED, META_PILOT_WABA_ID, META_PILOT_PHONE_ID, META_PILOT_SENDER, META_PILOT_ACCESS_TOKEN,
     META_GRAPH_VERSION: version = 'v27.0', OPENAI_API_KEY: key, OPENAI_MODEL: model,
   } = env;
+  const pilot = META_PILOT_ENABLED === 'true';
+  // Run one sender route at a time so the sandbox cannot answer a pilot reply.
+  const token = pilot ? META_PILOT_ACCESS_TOKEN : META_ACCESS_TOKEN;
+  const testPhoneId = pilot ? META_PILOT_PHONE_ID : META_TEST_PHONE_ID;
+  const testRecipient = pilot ? META_PILOT_SENDER : META_TEST_RECIPIENT;
   const configured = Boolean(secret && verifyToken && token && /^\d+$/.test(testPhoneId ?? '') &&
-    /^\d{7,15}$/.test(testRecipient ?? '') && /^v\d+\.0$/.test(version));
+    /^\d{7,15}$/.test(testRecipient ?? '') && /^v\d+\.0$/.test(version) &&
+    (!pilot || (/^\d+$/.test(META_PILOT_WABA_ID ?? '') && key && model)));
   const classify = key && model ? text => classifyDemo(text, { key, model, fetcher }) : undefined;
-  // The sandbox runs on one process. Restarting clears its retry history.
+  const mode = pilot ? 'pilot' : 'sandbox';
+  // Run a single instance. Restarting clears its retry history.
   const seen = new Map();
   const pending = new Map();
 
@@ -32,14 +40,15 @@ export function createWebhook(env = process.env, fetcher = fetch) {
       if (!response.ok) {
         const details = await response.json().catch(() => ({}));
         const { code, error_subcode: subcode } = details.error ?? {};
-        console.warn('WhatsApp Graph API rejected sandbox reply', {
+        console.warn('WhatsApp Graph API rejected automated reply', {
+          mode,
           status: response.status,
           code: Number.isInteger(code) ? code : undefined,
           subcode: Number.isInteger(subcode) ? subcode : undefined,
         });
         throw new Error('WhatsApp rejected the reply');
       }
-      console.info('WhatsApp accepted sandbox reply', { type: payload.type });
+      console.info('WhatsApp accepted automated reply', { mode, type: payload.type });
       seen.set(inboundId, now + 24 * 60 * 60 * 1000);
     })();
     pending.set(inboundId, sending);
@@ -92,8 +101,12 @@ export function createWebhook(env = process.env, fetcher = fetch) {
       return finish(400);
     }
     try {
-      const replies = await buildSandboxReplies(event, { testPhoneId, testRecipient, classify });
-      console.info('Verified WhatsApp webhook', { sandboxReplies: replies.length });
+      const replies = await buildSandboxReplies(event, {
+        testPhoneId, testRecipient, classify,
+        wabaId: pilot ? META_PILOT_WABA_ID : undefined,
+        replyPrefix: pilot ? '[AI pilot] ' : ''
+      });
+      console.info('Verified WhatsApp webhook', { mode, replies: replies.length });
       for (const message of replies) await sendOnce(message);
       return finish(200);
     } catch {

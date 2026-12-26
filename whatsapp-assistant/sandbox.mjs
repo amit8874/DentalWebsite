@@ -1,10 +1,11 @@
 import { reply } from './reply.mjs';
 
-export async function buildSandboxReplies(event, { testPhoneId, testRecipient, classify }) {
+export async function buildSandboxReplies(event, { testPhoneId, testRecipient, classify, wabaId, replyPrefix = '' }) {
   if (!testPhoneId || !testRecipient || event.object !== 'whatsapp_business_account') return [];
 
   const replies = [];
   for (const entry of event.entry ?? []) {
+    if (wabaId && entry.id !== wabaId) continue;
     for (const change of entry.changes ?? []) {
       const value = change.value;
       if (change.field !== 'messages' || value?.metadata?.phone_number_id !== testPhoneId) continue;
@@ -18,6 +19,7 @@ export async function buildSandboxReplies(event, { testPhoneId, testRecipient, c
         if (!text && !selection) continue;
 
         const answer = await reply({ text, selection }, classify);
+        const answerText = `${replyPrefix}${answer.text}`;
         const recipient = {
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
@@ -29,11 +31,11 @@ export async function buildSandboxReplies(event, { testPhoneId, testRecipient, c
               type: 'interactive',
               interactive: {
                 type: 'list',
-                body: { text: answer.text },
+                body: { text: answerText },
                 action: { button: 'Clinic options', sections: [{ title: 'Clinic help', rows: answer.menu }] },
               },
             }
-          : { ...recipient, type: 'text', text: { body: answer.text, preview_url: false } };
+          : { ...recipient, type: 'text', text: { body: answerText, preview_url: false } };
         replies.push({ inboundId: message.id, payload });
       }
     }
